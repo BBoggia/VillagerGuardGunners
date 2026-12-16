@@ -1,5 +1,6 @@
 package com.gamergaming.villagerguardgunners.armory.resupply;
 
+import com.gamergaming.villagerguardgunners.guns.GuardOwnership;
 import com.gamergaming.villagerguardgunners.ammunition.AmmoCompatibility;
 import com.gamergaming.villagerguardgunners.ammunition.GuardAmmoSummary;
 import com.gamergaming.villagerguardgunners.ammunition.GuardAmmoTransactions;
@@ -62,6 +63,7 @@ public final class ArmoryAmmunitionWithdrawal {
             return WithdrawalResult.failed(withdrawalStatus(preflight.status()));
         }
 
+        if (!GuardOwnership.canSupply(guard)) return WithdrawalResult.failed(WithdrawalStatus.LOGISTICS_PREEMPTED);
         GuardAmmoTransactions.TransferResult transfer = GuardAmmoTransactions.transfer(
                 armory.getInventory(),
                 preflight.sourceSlot(),
@@ -184,6 +186,9 @@ public final class ArmoryAmmunitionWithdrawal {
             return Preflight.failed(LiveStatus.WEAPON_CHANGED);
         }
 
+        if (!GuardOwnership.supplies(guard, liveGun).managed()) {
+            return Preflight.failed(LiveStatus.LOGISTICS_PREEMPTED);
+        }
         GuardAmmoSummary.Snapshot liveSummary = GuardAmmoSummary.captureForGuard(guard, liveGun, destination);
         if (!liveSummary.isReady()
                 || liveSummary.gunId() == null

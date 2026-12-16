@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "loadout_pool": "villagerguardgunners:village_militia",
+  "variants": [
+    {
+      "name": "militia_watch",
+      "weight": 1,
+      "difficulties": ["easy", "normal", "hard"],
+      "members": [
+        { "role": "villagerguardgunners:rifleman" },
+        { "role": "villagerguardgunners:rifleman", "chance": 50 }
+      ]
+    }
+  ]
+}

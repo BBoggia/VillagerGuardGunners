@@ -506,6 +506,18 @@ final class NaturalGuardLoadoutPoolsTest {
 
     /** Every gun mod's share of a bundled pool follows the same progression, so mixed installs keep it. */
     @Test
+    void villageMilitiaIsAnOptInMusketOnlyPool() throws IOException {
+        var pool = bundled("village_militia");
+        assertEquals(5, pool.entries().size());
+        assertEquals(10, pool.entries().stream().mapToInt(NaturalGuardLoadoutPool.Entry::weight).sum());
+        assertEquals(java.util.Set.of("musket", "musket_with_bayonet", "musket_with_scope", "blunderbuss", "pistol"),
+                java.util.Set.copyOf(guns(pool, "musketmod")));
+        for (String name : List.of("easy", "normal", "hard")) {
+            assertTrue(guns(bundled(name), "musketmod").isEmpty());
+        }
+    }
+
+    @Test
     void bundledDifficultyPoolsMatchTheConservativeProgressionForEveryGunMod() throws IOException {
         NaturalGuardLoadoutPool easy = bundled("easy");
         NaturalGuardLoadoutPool normal = bundled("normal");
@@ -574,6 +586,34 @@ final class NaturalGuardLoadoutPoolsTest {
                         && entry.gunId().getPath().matches(pathPattern))
                 .mapToInt(NaturalGuardLoadoutPool.Entry::weight)
                 .sum();
+    }
+
+    @Test
+    void bundledFallbacksAreBalancedAndContainOnlySupportedItems() throws IOException {
+        for (String name : List.of("easy", "normal", "hard")) {
+            var file = Path.of(System.getProperty("villagerguardgunners.projectDir"),
+                    "src/main/resources/data/villagerguardgunners/natural_guard_loadout_fallbacks", name + ".json");
+            var fallback = NaturalGuardLoadoutPools.parsePool(id("villagerguardgunners", name),
+                    json(Files.readString(file, StandardCharsets.UTF_8)));
+            assertEquals(20, fallback.totalWeight());
+            assertEquals(10, weight(fallback, "pillagers_gun", "pistol|assault_rifle|snipers_rifle|shotgun"));
+            assertEquals(10, weight(fallback, "musketmod", "pistol|musket|musket_with_bayonet|musket_with_scope|blunderbuss"));
+        }
+    }
+
+    @Test
+    void fallbacksCannotRestoreOmittedEmptyOrInvalidPoolsOrReplaceAnExistingChoice() {
+        var key = id("villagerguardgunners", "normal");
+        var alternate = Map.of(key, json("{\"format\":1,\"entries\":[{\"gun\":\"musketmod:musket\",\"weight\":1}]}"));
+        assertTrue(NaturalGuardLoadoutPools.parseAll(Map.of(), alternate).pools().isEmpty());
+        for (var invalid : List.of("{\"format\":1,\"entries\":[]}", "{\"format\":1,\"enabled\":false}")) {
+            var result = NaturalGuardLoadoutPools.parseAll(Map.of(key, json(invalid)), alternate);
+            assertTrue(result.pools().isEmpty());
+            assertEquals(1, result.rejected().size());
+        }
+        var custom = json("{\"format\":1,\"entries\":[{\"gun\":\"example:custom\",\"weight\":7}]}");
+        var selected = NaturalGuardLoadoutPools.parseAll(Map.of(key, custom), alternate).pools().get(key);
+        assertEquals(7, weight(selected, "example", "custom"));
     }
 
     private static NaturalGuardLoadoutPool bundled(String name) throws IOException {

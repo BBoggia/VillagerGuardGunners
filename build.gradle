@@ -474,6 +474,7 @@ mixin {
     config "mixins.${mod_id}.tacz.json"
     config "mixins.${mod_id}.cgm.json"
     config "mixins.${mod_id}.pointblank.json"
+    config "mixins.${mod_id}.musketmod.json"
 }
 
 repositories {
@@ -612,6 +613,7 @@ tasks.named('processResources', ProcessResources).configure {
             forge_version          : forge_version,
             forge_version_range    : forge_version_range,
             loader_version_range   : loader_version_range,
+            guard_villager_version_range: guard_villager_version_range,
             tacz_version_range     : tacz_version_range,
             mod_id                 : mod_id,
             mod_name               : mod_name,
@@ -636,7 +638,7 @@ tasks.named('jar', Jar).configure {
                 'Implementation-Title'  : mod_name,
                 'Implementation-Version': project.jar.archiveVersion,
                 'Implementation-Vendor' : mod_authors,
-                'MixinConfigs'           : "mixins.${mod_id}.json,mixins.${mod_id}.tacz.json,mixins.${mod_id}.cgm.json,mixins.${mod_id}.pointblank.json"
+                'MixinConfigs'           : "mixins.${mod_id}.json,mixins.${mod_id}.tacz.json,mixins.${mod_id}.cgm.json,mixins.${mod_id}.pointblank.json,mixins.${mod_id}.musketmod.json"
         ])
     }
     finalizedBy 'reobfJar'
@@ -729,6 +731,7 @@ tasks.register('verifyReleaseArtifact') {
                     'META-INF/MANIFEST.MF',
                     'META-INF/mods.toml',
                     'mixins.villagerguardgunners.json',
+                    'mixins.villagerguardgunners.musketmod.json',
                     'villagerguardgunners.refmap.json',
                     'assets/villagerguardgunners/textures/gui/gunner_inventory.png',
                     'assets/villagerguardgunners/lang/en_us.json',
@@ -1016,6 +1019,9 @@ tasks.register('verifyReleaseArtifact') {
 
             List<String> prohibitedMarkers = [
                     '/gametest/',
+                    'villagerguardgunners/qa/',
+                    '/multiplayerqa/',
+                    'vggproviderprobe',
                     'vggcompatprobe',
                     'accuracyprobe/',
                     'quartermasterprobe/',
@@ -1050,10 +1056,12 @@ tasks.register('verifyReleaseArtifact') {
             Map<String, String> dependencyVersions = [
                     forge          : forge_version_range,
                     minecraft      : minecraft_version_range,
-                    guardvillagers : "[1.20.1-${guard_villager_version}]",
+                    guardvillagers : guard_villager_version_range,
                     tacz           : tacz_version_range,
                     cgm            : "[0,)",
                     pointblank     : "[0,)",
+                    pillagers_gun  : "[0,)",
+                    musketmod      : "[0,)",
                     fzzy_config    : fzzy_config_version_range,
                     kotlinforforge : kotlin_for_forge_version_range
             ]
@@ -1139,11 +1147,13 @@ tasks.register('verifyReleaseArtifact') {
                         'CasualtyHealingMixin',
                         'BellBlockMixin',
                         'GuardMixin',
+                        'GuardSummonMixin',
                         'TacticalPathNavigationMixin',
                         'GuardDetourPathNavigationMixin',
                         'GuardVillageReturnGoalMixin',
                         'ItemEntityMixin',
-                    'PopulationStructureStartMixin',
+                        'PopulationStructureStartMixin',
+                        'GuardSpawnPieceMixin',
                         'VillageBuildingSelectionMixin',
                         'VillageBuildingTerrainMixin',
                         'RaidMixin',
@@ -1180,7 +1190,10 @@ tasks.register('verifyReleaseArtifact') {
                 tacz: [mixins: ['TaCZCommonAssetsManagerMixin', 'TaCZGuardShotMixin',
                                 'TaCZGuardAmmoMixin', 'TaCZGuardProjectileMixin'], client: []],
                 cgm: [mixins: ['GunModFactoriesMixin'], client: []],
+                musketmod: [mixins: ['MusketBulletMixin'], client: [],
+                            plugin: 'com.gamergaming.villagerguardgunners.compat.musketmod.MusketMixinPlugin'],
                 pointblank: [mixins: ['VpbHurtingItemMixin', 'PbjHurtingItemMixin'],
+                             plugin: 'com.gamergaming.villagerguardgunners.compat.pointblank.PointBlankMixinPlugin',
                              client: ['client.HeldItemRendererMixin', 'VpbGunItemRendererMixin', 'PbjGunItemRendererMixin']]
             ]
             def mixinNames = new java.util.jar.Manifest(zip.getInputStream(zip.getEntry('META-INF/MANIFEST.MF')))
@@ -1190,9 +1203,8 @@ tasks.register('verifyReleaseArtifact') {
                 def actual = new groovy.json.JsonSlurper().parseText(readEntry(config))
                 if (!mixinNames.contains(config) || actual.mixins != expected.mixins
                         || (actual.client ?: []) != expected.client
-                        || actual.plugin != (provider == 'pointblank'
-                            ? 'com.gamergaming.villagerguardgunners.compat.pointblank.PointBlankMixinPlugin'
-                            : 'com.gamergaming.villagerguardgunners.guns.InstalledTargetMixinPlugin')) {
+                        || actual.plugin != (expected.plugin ?: 'com.gamergaming.villagerguardgunners.guns.InstalledTargetMixinPlugin')
+                        || !entries.contains(actual.plugin.replace('.', '/') + '.class')) {
                     throw new GradleException("Invalid optional mixin registration in ${config}")
                 }
             }

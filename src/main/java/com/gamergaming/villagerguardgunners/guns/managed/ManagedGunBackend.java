@@ -24,6 +24,30 @@ public interface ManagedGunBackend {
 
     void setLoaded(ItemStack gun, int rounds);
 
+    /** An item may have already consumed a supply, or carry a native Infinity enchantment. */
+    default boolean canReloadWithoutReserve(ItemStack gun) {
+        return false;
+    }
+
+    /** A partially loaded item can take less time than a fresh reload. */
+    default int remainingReloadTicks(ItemStack gun, int fullTicks) {
+        return fullTicks;
+    }
+
+    /** Some mods sell a whole refill as a single physical item. */
+    default boolean fullRefillPerItem() {
+        return false;
+    }
+
+    /** Called after extraction, with rollback by the driver if loading fails. */
+    default void load(ItemStack gun, int rounds, ItemStack supply) {
+        setLoaded(gun, loaded(gun) + rounds);
+    }
+
+    /** Apply item wear only after an accepted action has been accounted for. */
+    default void afterShot(Guard guard, ItemStack gun) {
+    }
+
     /**
      * One-time setup when a guard takes the gun in hand, for mods that
      * otherwise initialize a stack from a player's inventory tick.

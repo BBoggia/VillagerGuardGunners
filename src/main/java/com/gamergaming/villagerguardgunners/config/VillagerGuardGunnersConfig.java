@@ -1,5 +1,6 @@
 package com.gamergaming.villagerguardgunners.config;
 
+import com.gamergaming.villagerguardgunners.guns.GuardControlMode;
 import com.gamergaming.villagerguardgunners.ammunition.InfiniteAmmoMode;
 import com.gamergaming.villagerguardgunners.VillagerGuardGunners;
 import com.gamergaming.villagerguardgunners.armory.resupply.ArmoryResupplyLimits;
@@ -57,6 +58,15 @@ public final class VillagerGuardGunnersConfig extends Config {
 
     @Comment("One-time gun and ammo loadouts for new guards. Requires Combat and Village AI. This equips guards; Initial Village Guards controls their numbers. Existing guards are not re-equipped when settings change.")
     public NaturalLoadoutSettings naturalLoadouts = new NaturalLoadoutSettings();
+
+    @Comment("Choose how guards share equipment and combat decisions with other mods.")
+    public CompatibilitySettings compatibility = new CompatibilitySettings();
+
+    @Translation(prefix = ModConfigs.BASE_TRANSLATION_KEY + "guard_gunners.compatibility")
+    public static final class CompatibilitySettings extends ConfigSection {
+        @Comment("Automatic respects Pillager’s Gun equipment rolls, even at zero chance. These rolls can exceed the nearby cap. Choose Villager Guard Gunners to use your own loadouts. External Mod lets Pillager’s Gun manage its own guns. When Combat and Village AI is off, Pillager’s Gun handles its guns if it supports guards. Villager Guard Gunners still handles TaCZ guns when combat is on. Restart the server after changing this setting.")
+        public ValidatedEnum<GuardControlMode> pillagersGun = new ValidatedEnum<>(GuardControlMode.AUTOMATIC);
+    }
 
     @Comment("Server-authoritative limits for temporary commands and saved patrol-route execution.")
     public SquadSettings squads = new SquadSettings();
@@ -423,7 +433,7 @@ public final class VillagerGuardGunnersConfig extends Config {
     @Translation(prefix = ModConfigs.BASE_TRANSLATION_KEY + "guard_gunners.naturalLoadouts")
     public static final class NaturalLoadoutSettings extends ConfigSection {
 
-        @Comment("Allow eligible newly spawned guards to replace their initial weapon with a datapack-defined TaCZ loadout.")
+        @Comment("Give eligible new guards a loadout from the selected pool of supported guns.")
         public ValidatedBoolean enabled = new ValidatedBoolean(true);
 
         @Comment("Choose which initial spawn origins can receive automatic loadouts. Structure and spawn-egg spawning are enabled by default. Saved source choices are preserved when updating.")
@@ -441,7 +451,7 @@ public final class VillagerGuardGunnersConfig extends Config {
                 256.0D,
                 8.0D);
 
-        @Comment("Allow datapack pools to issue weapons TaCZ identifies as explosive. All native blast safety remains active.")
+        @Comment("Allow datapack pools to issue guns marked as explosive. All native blast safety remains active.")
         public ValidatedBoolean allowExplosiveWeapons = new ValidatedBoolean(
                 NaturalGuardLoadoutDefaults.SPAWN_RULES.allowExplosiveWeapons());
 
@@ -532,7 +542,7 @@ public final class VillagerGuardGunnersConfig extends Config {
         @Comment("Base time a guard must see its target before firing. The active tactical profile can add or subtract time; the result stays between 0 and 40 ticks. Setting this to 0 does not remove a profile’s added delay. 20 ticks = 1 second at normal game speed.")
         public ValidatedInt requiredVisibleTicks = new ValidatedInt(5, 40, 0);
 
-        @Comment("Maximum distance at which a guard can fire, in blocks. TaCZ effective range still controls the guard's preferred combat distance and damage falloff.")
+        @Comment("Maximum distance at which a guard can fire, in blocks. The gun’s effective range influences the guard’s preferred distance.")
         public ValidatedDouble maximumEngagementRange = new ValidatedDouble(32.0D, 64.0D, 8.0D);
 
         @Comment("Base distance at which the guard tries to retreat from a close target. The active tactical profile multiplies this distance, and explosive guns also require safe blast distance.")
@@ -547,7 +557,7 @@ public final class VillagerGuardGunnersConfig extends Config {
 
     @Translation(prefix = ModConfigs.BASE_TRANSLATION_KEY + "guard_gunners.combat.aiming")
     public static final class AimingSettings extends ConfigSection {
-        @Comment("Maximum guard aiming error in degrees before TaCZ applies gun spread. Zero adds no guard error; it does not remove gun spread. This is not a hit percentage.")
+        @Comment("Maximum guard aiming error in degrees before the gun’s own spread applies. Zero adds no guard error. The value is an angle in degrees.")
         public ValidatedDouble errorDegrees = new ValidatedDouble(0.0D, GuardAimSettings.MAX_ERROR_DEGREES, 0.0D);
 
         @Comment("Eye Level aims at the target's eyes. Center Mass aims at the center of its body bounds and can hit low cover even when the head is visible.")
@@ -597,7 +607,7 @@ public final class VillagerGuardGunnersConfig extends Config {
     @Translation(prefix = ModConfigs.BASE_TRANSLATION_KEY + "guard_gunners.tactics")
     public static final class TacticalSettings extends ConfigSection {
 
-        @Comment("Map TaCZ gun type labels to tactical profiles. Keys ignore surrounding whitespace and capitalization; conflicting aliases fall back safely.")
+        @Comment("Map gun types to tactical profiles. Keys ignore surrounding whitespace and capitalization. Conflicting aliases use the default profile.")
         public ValidatedStringMap<TacticalProfile> typeProfiles =
                 new ValidatedStringMap.Builder<TacticalProfile>()
                         .keyHandler(new ValidatedString())
@@ -605,7 +615,7 @@ public final class VillagerGuardGunnersConfig extends Config {
                         .defaults(defaultTypeProfiles())
                         .build();
 
-        @Comment("Choose a profile for an exact TaCZ gun ID. Explosive safety cannot be disabled by an override.")
+        @Comment("Choose a profile for an exact gun ID. Explosive safety cannot be disabled by an override.")
         public ValidatedIdentifierMap<TacticalProfile> gunOverrides =
                 new ValidatedIdentifierMap.Builder<TacticalProfile>()
                         .keyHandler(new ValidatedIdentifier())
@@ -672,7 +682,7 @@ public final class VillagerGuardGunnersConfig extends Config {
 
     @Translation(prefix = ModConfigs.BASE_TRANSLATION_KEY + "guard_gunners.tactics.profile")
     public static final class ProfileSettings extends ConfigSection {
-        @Comment("Multiply the gun’s TaCZ effective range to choose an approach distance. 1 = unchanged, 0.5 = half, 2 = double. The result stays within the guard’s retreat and maximum firing distances.")
+        @Comment("Multiply the gun’s effective range to choose an approach distance. 1 = unchanged, 0.5 = half, 2 = double. The result stays within the guard’s retreat and maximum firing distances.")
         public ValidatedDouble preferredRangeMultiplier;
 
         @Comment("Multiply Base Combat Retreat Distance. 1 = unchanged, 2 = double. Explosive blast clearance can require more distance; non-explosive movement stays within the firing limit.")
@@ -684,10 +694,10 @@ public final class VillagerGuardGunnersConfig extends Config {
         @Comment("Multiply Base Aim Tolerance. Smaller values require more precise aim; 0.5 halves the allowed error. Final tolerance stays between 1 and 45 degrees. Does not change gun spread.")
         public ValidatedDouble aimToleranceMultiplier;
 
-        @Comment("Also limit firing distance using TaCZ effective range instead of only the global hard cap.")
+        @Comment("Also limit firing distance using the gun’s effective range instead of only the global hard cap.")
         public ValidatedBoolean limitFiringToEffectiveRange;
 
-        @Comment("Multiply TaCZ effective range when Use Effective-Range Firing Limit is on. Has no effect while that option is off. 1 = unchanged, 2 = double; the server and individual guard firing caps still apply.")
+        @Comment("Multiply the gun’s effective range when Use Effective-Range Firing Limit is on. Has no effect while that option is off. 1 = unchanged, 2 = double. The server and individual guard firing caps still apply.")
         public ValidatedDouble maximumFiringRangeMultiplier;
 
         private ProfileSettings(TacticalProfile profile) {
@@ -821,12 +831,12 @@ public final class VillagerGuardGunnersConfig extends Config {
     @Translation(prefix = ModConfigs.BASE_TRANSLATION_KEY + "guard_gunners.ammunition")
     public static final class AmmunitionSettings extends ConfigSection {
 
-        @Comment("OFF uses normal ammo. WITH_RELOADING gives all guards unlimited reserves with normal reloads. WITHOUT_RELOADING also keeps magazines supplied; action cycling, heat and firing safety still apply. CREATIVE_AMMO_BOX gives compatible creative boxes with new TaCZ gun loadouts only; gun mods without creative supplies keep ordinary ammo. Equip existing guards manually. Changing this setting never removes issued boxes.")
+        @Comment("OFF uses normal ammo. WITH_RELOADING gives managed guards unlimited reserves with normal reloads. WITHOUT_RELOADING also keeps magazines supplied; action cycling, heat and firing safety still apply. CREATIVE_AMMO_BOX gives compatible creative boxes with new TaCZ gun loadouts only; gun mods without creative supplies keep ordinary ammo. Equip existing guards manually. Changing this setting never removes issued boxes.")
         public ValidatedEnum<InfiniteAmmoMode> infiniteAmmoMode =
                 new ValidatedEnum<>(InfiniteAmmoMode.OFF);
 
 
-        @Comment("Allow guards to collect compatible TaCZ ammo they naturally walk over without pathfinding to it. Requires the mobGriefing game rule to be on and this guard’s Ammo Pickup order to allow it.")
+        @Comment("Allow guards to collect compatible ammo they naturally walk over without pathfinding to it. Requires the mobGriefing game rule to be on and this guard’s Ammo Pickup order to allow it.")
         public ValidatedBoolean pickupDroppedAmmo = new ValidatedBoolean(true);
 
         @Comment("Maximum passive pickup distance in blocks. Smaller values reduce the area checked around dropped ammo.")
@@ -1132,7 +1142,7 @@ public final class VillagerGuardGunnersConfig extends Config {
         @Comment("Ticks between navigation path recalculations. Lower values respond faster to changes but use more CPU. 20 ticks = 1 second at normal game speed.")
         public ValidatedInt pathRecalculationIntervalTicks = new ValidatedInt(20, 100, 5);
 
-        @Comment("Ticks between cached TaCZ gun-data refreshes. 20 ticks = 1 second at normal game speed.")
+        @Comment("Ticks between gun data refreshes. 20 ticks = 1 second at normal game speed.")
         public ValidatedInt gunDataRefreshIntervalTicks = new ValidatedInt(20, 200, 5);
 
         @Comment("Retained for existing configurations. Native rounds now check shot safety individually; this setting no longer delays those checks.")

@@ -57,7 +57,8 @@ public final class ServiceSurvey {
         Map<String,List<Integer>> capacities=new HashMap<>();g.capacities().forEach((k,v)->capacities.put(key.apply(k),v));
         guards.add(new ServiceNeeds.GuardInput(g.id(),g.inventory().stream().map(s->new ServiceNeeds.Stack(key.apply(s.variant()),s.count())).toList(),
                 g.equipment().stream().map(r->new ServiceNeeds.Rule(r.configured(),keys.apply(r.variants()))).toList(),g.manual(),g.profileMissing(),g.readable(),g.replace(),
-                g.ammoReserve(),g.medicalReserve(),keys.apply(g.medicines()),g.medicalConfigured(),keys.apply(g.returnable()),capacities,g.sources(),g.restrictedSources()));
+                g.ammoReserve(),g.medicalReserve(),keys.apply(g.medicines()),g.medicalConfigured(),keys.apply(g.returnable()),capacities,g.sources(),g.restrictedSources(),
+                keys.apply(g.reserveExempt())));
         var pending=input.incoming().get(guard.getUUID());
         if(pending!=null)incoming.put(guard.getUUID(),new ServiceNeeds.Transfer(pending.guard(),pending.source(),pending.sourceSlot(),pending.destination(),pending.returnSlot(),key.apply(pending.variant()),pending.amount()));
         deliveries.addAll(captured.incoming.values());

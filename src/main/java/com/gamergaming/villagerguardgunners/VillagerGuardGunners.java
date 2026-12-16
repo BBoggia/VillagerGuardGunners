@@ -40,6 +40,14 @@ public class VillagerGuardGunners {
         IEventBus modEventBus = context.getModEventBus();
 
         ModConfigs.init();
+        if (net.minecraftforge.fml.ModList.get().isLoaded(
+                com.gamergaming.villagerguardgunners.guns.OptionalGunMods.PILLAGERS_GUN)) {
+            com.gamergaming.villagerguardgunners.compat.pillagersgun.PillagersGunCompatibility.initialize();
+            MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGHEST,
+                    com.gamergaming.villagerguardgunners.compat.pillagersgun.PillagersGunCompatibility::beforeJoin);
+            MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST,
+                    com.gamergaming.villagerguardgunners.compat.pillagersgun.PillagersGunCompatibility::afterJoin);
+        }
         // Gun mods register before any guard exists; lookups follow this order.
         if (net.minecraftforge.fml.ModList.get().isLoaded(
                 com.gamergaming.villagerguardgunners.guns.OptionalGunMods.TACZ)) {
@@ -53,6 +61,14 @@ public class VillagerGuardGunners {
         if (net.minecraftforge.fml.ModList.get().isLoaded(
                 com.gamergaming.villagerguardgunners.guns.OptionalGunMods.POINT_BLANK)) {
             com.gamergaming.villagerguardgunners.compat.pointblank.PointBlankBootstrap.register();
+        }
+        if (net.minecraftforge.fml.ModList.get().isLoaded(
+                com.gamergaming.villagerguardgunners.guns.OptionalGunMods.PILLAGERS_GUN)) {
+            com.gamergaming.villagerguardgunners.compat.pillagersgun.PillagersGunItems.register();
+        }
+        if (net.minecraftforge.fml.ModList.get().isLoaded(
+                com.gamergaming.villagerguardgunners.guns.OptionalGunMods.MUSKET_MOD)) {
+            com.gamergaming.villagerguardgunners.compat.musketmod.MusketModBootstrap.register();
         }
         MinecraftForge.EVENT_BUS.addListener(com.gamergaming.villagerguardgunners.quartermaster.trade.TradeDefinitions::onReload);
         MinecraftForge.EVENT_BUS.addListener(com.gamergaming.villagerguardgunners.quartermaster.trade.TradeDefinitions::started);

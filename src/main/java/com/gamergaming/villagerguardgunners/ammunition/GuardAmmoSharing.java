@@ -1,5 +1,6 @@
 package com.gamergaming.villagerguardgunners.ammunition;
 
+import com.gamergaming.villagerguardgunners.guns.GuardOwnership;
 import com.gamergaming.villagerguardgunners.guns.GunProviders;
 import com.gamergaming.villagerguardgunners.api.GuardAmmoAccess;
 import com.gamergaming.villagerguardgunners.role.GuardRoleResolver;
@@ -14,9 +15,8 @@ import net.minecraft.world.phys.AABB;
 import tallestegg.guardvillagers.entities.Guard;
 
 /**
- * Recipient-driven emergency sharing for loose physical TaCZ ammunition.
- * This service is invoked only after TaCZ proves that a reload has no
- * compatible reserve; it does not balance inventories or schedule work.
+ * Emergency transfers for a dry recipient. Refill items move whole and count
+ * against the donor's reserve in rounds. Reusable ammo boxes never move here.
  */
 public final class GuardAmmoSharing {
     private GuardAmmoSharing() {
@@ -31,7 +31,7 @@ public final class GuardAmmoSharing {
         }
         boolean serverSharingEnabled =
                 ModConfigs.GUARD_GUNNERS.ammunition.shareAmmoBetweenGuards.get();
-        if (GuardInfiniteAmmo.virtualReserve(recipient) || !GuardRoleResolver.effectiveOrders(recipient)
+        if (!GuardOwnership.canSupply(recipient) || GuardInfiniteAmmo.virtualReserve(recipient) || !GuardRoleResolver.effectiveOrders(recipient)
                 .permitsAmmoSharing(serverSharingEnabled)) {
             return SharingResult.failed(SharingStatus.DISABLED);
         }
@@ -113,7 +113,7 @@ public final class GuardAmmoSharing {
             return SharingResult.failed(SharingStatus.NO_ELIGIBLE_DONOR);
         }
 
-        int transferred = transferFromDonor(
+        int transferred = transferFromDonor(recipient,
                 selected,
                 recipientGun,
                 destination,
@@ -135,9 +135,12 @@ public final class GuardAmmoSharing {
             GuardAmmoHandler destination,
             int requestedItems,
             int retainedMagazines) {
+        if (!GuardOwnership.canSupply(donor)) return null;
         GuardWeaponAmmunition.Loadout donorLoadout =
                 GuardWeaponAmmunition.captureLoadout(donor);
-        if (donorLoadout.recoveryRequired()) {
+        if (donorLoadout.recoveryRequired()
+                || !GuardOwnership.supplies(donor, donorLoadout.primary()).managed()
+                || !GuardOwnership.supplies(donor, donorLoadout.sidearm()).managed()) {
             return null;
         }
 
@@ -153,7 +156,7 @@ public final class GuardAmmoSharing {
             if (!reserve.compatible() || reserve.shareableUnits() <= 0L) {
                 continue;
             }
-            int maximum = transferableLooseItems(
+            int maximum = transferableItems(
                     recipientGun,
                     stack,
                     requestedItems,
@@ -181,6 +184,7 @@ public final class GuardAmmoSharing {
     }
 
     private static int transferFromDonor(
+            Guard recipient,
             DonorCandidate donor,
             ItemStack recipientGun,
             GuardAmmoHandler destination,
@@ -194,7 +198,7 @@ public final class GuardAmmoSharing {
                         && remainingShareableUnits > 0L;
                 slot++) {
             ItemStack stack = donor.source().getStackInSlot(slot);
-            int maximum = transferableLooseItems(
+            int maximum = transferableItems(
                     recipientGun,
                     stack,
                     requestedItems - transferred,
@@ -204,6 +208,8 @@ public final class GuardAmmoSharing {
                 continue;
             }
 
+            if (recipientGun != recipient.getMainHandItem() || !GuardOwnership.canSupply(recipient)
+                    || !GuardOwnership.canSupply(donor.guard())) break;
             GuardAmmoTransactions.TransferResult transfer = GuardAmmoTransactions.transfer(
                     donor.source(),
                     slot,
@@ -211,6 +217,8 @@ public final class GuardAmmoSharing {
                     maximum);
             if (transfer.committed() && transfer.transferred() > 0) {
                 transferred += transfer.transferred();
+                // The recipient asked for one reload. One whole refill satisfies it.
+                if (!GunProviders.isLooseAmmo(donor.ammunitionTemplate())) break;
                 if (remainingShareableUnits != Long.MAX_VALUE) {
                     remainingShareableUnits -= transfer.transferred();
                 }
@@ -223,22 +231,31 @@ public final class GuardAmmoSharing {
         return transferred;
     }
 
-    private static int transferableLooseItems(
+    private static int transferableItems(
             ItemStack recipientGun,
             ItemStack candidate,
             int requestedItems,
             long shareableUnits,
             ItemStack ammunitionTemplate) {
         if (candidate.isEmpty()
-                || !GunProviders.isLooseAmmo(candidate)
                 || !ItemStack.isSameItemSameTags(candidate, ammunitionTemplate)
                 || !AmmoCompatibility.assess(recipientGun, candidate).isCompatible()) {
             return 0;
         }
-        long bounded = Math.min(
-                Math.min((long) candidate.getCount(), requestedItems),
-                shareableUnits);
-        return bounded <= 0L ? 0 : (int) bounded;
+        if (GunProviders.isLooseAmmo(candidate)) {
+            return (int) Math.max(0L, Math.min(Math.min(candidate.getCount(), requestedItems), shareableUnits));
+        }
+        var provider = GunProviders.findAmmoOwner(candidate).orElse(null);
+        if (provider == null || !provider.usesWholeRefills()) return 0;
+        ItemStack one = candidate.copy();
+        one.setCount(1);
+        var refill = AmmoCompatibility.assess(recipientGun, one);
+        return refill.isCompatible() && !refill.infinite() && refill.kind() == AmmoCompatibility.AmmoKind.BOX
+                && canShareRefill(requestedItems, shareableUnits, refill.units()) ? 1 : 0;
+    }
+
+    static boolean canShareRefill(int requestedUnits, long shareableUnits, long refillUnits) {
+        return refillUnits > 0 && refillUnits <= requestedUnits && refillUnits <= shareableUnits;
     }
 
     static int requestedItems(int magazineCapacity) {

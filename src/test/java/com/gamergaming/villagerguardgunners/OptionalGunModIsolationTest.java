@@ -80,6 +80,22 @@ final class OptionalGunModIsolationTest {
     }
 
     @Test
+    void villageGunAdaptersHaveNoHardLinksToOptionalClasses() {
+        for (var entry : CONSTANTS.entrySet()) {
+            for (String value : entry.getValue()) {
+                assertFalse(value.contains("com/scarasol/pillagers_gun/")
+                        || value.contains("ewewukek/musketmod/"), entry.getKey());
+            }
+        }
+    }
+
+    @Test
+    void absentVillageGunTargetsSkipTheirMixins() {
+        var installed = new com.gamergaming.villagerguardgunners.guns.InstalledTargetMixinPlugin();
+        assertFalse(installed.shouldApplyMixin("missing.mod.BulletEntity", "MusketBulletMixin"));
+    }
+
+    @Test
     void onlyAGunModsOwnFilesNameItsClasses() {
         Set<String> offenders = new TreeSet<>();
         for (var entry : CONSTANTS.entrySet()) {
@@ -147,6 +163,8 @@ final class OptionalGunModIsolationTest {
         String entry = Files.readString(Path.of(System.getProperty("villagerguardgunners.projectDir"))
                 .resolve("src/main/java/" + BASE + "VillagerGuardGunners.java"));
         for (String[] mod : new String[][] {
+                {"OptionalGunMods.MUSKET_MOD", "compat.musketmod.MusketModBootstrap.register("},
+                {"OptionalGunMods.PILLAGERS_GUN", "compat.pillagersgun.PillagersGunCompatibility.initialize("},
                 {"OptionalGunMods.TACZ", "compat.tacz.TaczBootstrap.register("},
                 {"OptionalGunMods.CGM", "compat.cgm.CgmBootstrap.register("},
                 {"OptionalGunMods.POINT_BLANK", "compat.pointblank.PointBlankBootstrap.register("}}) {

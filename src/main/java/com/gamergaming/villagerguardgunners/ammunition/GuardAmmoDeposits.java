@@ -1,5 +1,6 @@
 package com.gamergaming.villagerguardgunners.ammunition;
 
+import com.gamergaming.villagerguardgunners.guns.GuardOwnership;
 import com.gamergaming.villagerguardgunners.api.GuardAmmoAccess;
 import com.gamergaming.villagerguardgunners.inventory.GuardAmmoHandler;
 import net.minecraft.world.InteractionHand;
@@ -44,6 +45,8 @@ public final class GuardAmmoDeposits {
             return DepositResult.failed(DepositStatus.INACTIVE_GUARD);
         }
 
+        if (!GuardOwnership.canSupply(guard)) return DepositResult.failed(DepositStatus.UNMANAGED_GUN);
+
         GuardWeaponAmmunition.SupplyAssessment compatibility =
                 GuardWeaponAmmunition.assessPhysicalSupply(guard, offered);
         if (!compatibility.compatible()) {
@@ -60,6 +63,7 @@ public final class GuardAmmoDeposits {
 
         GuardAmmoHandler destination = GuardAmmoAccess.getAmmoHandler(guard);
         GuardAmmoMaintenance.ejectEmptyFiniteBoxes(guard);
+        if (!GuardOwnership.canSupply(guard)) return DepositResult.failed(DepositStatus.UNMANAGED_GUN);
         GuardAmmoTransactions.InsertionResult insertion =
                 GuardAmmoTransactions.insert(destination, offered.copy());
         if (insertion.status() == GuardAmmoTransactions.TransactionStatus.NO_OP) {
@@ -83,6 +87,7 @@ public final class GuardAmmoDeposits {
         NOT_AMMUNITION,
         UNAUTHORIZED,
         INACTIVE_GUARD,
+        UNMANAGED_GUN,
         NO_GUN,
         UNREADABLE_GUN,
         GUN_DOES_NOT_USE_PHYSICAL_AMMO,

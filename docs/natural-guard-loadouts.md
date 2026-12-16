@@ -8,6 +8,63 @@ has the pool ID `<namespace>:<path>`. For example,
 `data/example/natural_guard_loadouts/village/guards.json` is selected in Fzzy
 Config as `example:village/guards`.
 
+## Automatic choices for new guards
+
+The bundled Easy, Normal and Hard pools keep their existing choices whenever
+at least one entry survives optional mod filtering. If all entries are filtered
+out, the server checks the matching file in
+`data/villagerguardgunners/natural_guard_loadout_fallbacks/`. These files use
+the same format as a regular pool. Each gives Pillager’s Gun and Musket Mod
+a total weight of 10 before filtering. With just one of these mods, the server
+uses its eligible entries. Peaceful uses the configured pool as before.
+
+A replacement pool can supply its own fallback in the same datapack and
+namespace. Replacing the pool alone removes its bundled fallback. Missing,
+empty or invalid pools never trigger a replacement. A failed chance roll, cap,
+spawn condition or item check never grants a second attempt.
+
+Pillager’s Gun can handle new guards itself. Choose **Villager Guard Gunners**
+under the Pillager’s Gun compatibility setting to use these pools on builds
+with a competing guard assignment. **Automatic** respects the other mod’s
+equipment roll even when it gives the guard nothing. **External Control** in
+the guard inventory means that the other mod handles combat and supplies.
+Hold Fire still applies to supported guard actions. Movement can differ
+from Guard Orders.
+
+Eligible Pillager’s Gun items are the pistol, shotgun, assault rifle and
+sniper rifle. Set a guard item chance to zero on Forge, or turn off an item
+or set its weight to zero on NeoForge, to exclude it from new selections.
+Reload the server data after changing item settings. Guards receive up to two
+matching refill items. Guards do not drop the gun issued by this loadout.
+Refills and guns supplied by players follow the usual drop settings.
+
+## Village Militia
+
+Install Musket Mod 1.5.4 and its required dependencies. In Fzzy Config, set
+the loadout pool for each desired difficulty to
+`villagerguardgunners:village_militia`. For Normal, the server setting is
+`naturalLoadouts.normal.poolId`. The preset is built in. Keep your existing
+pool IDs to leave the current selection unchanged.
+
+Among eligible entries, the basic musket has weight 5, the bayonet variant
+has weight 2, and the scoped variant, pistol and blunderbuss each have
+weight 1. Guards receive matching cartridges. Spawn sources, the crossbow
+requirement, chance and nearby cap still apply. Test with new guards.
+
+Two optional examples are available. Copy the desired folder into the world's
+`datapacks` directory and reload the server data.
+
+- [Watchtower example](examples/village-militia-posts/pack.mcmeta) replaces
+  the standalone Watchtower group for Easy, Normal and Hard. It selects the
+  built-in preset for eligible members. Village building groups keep their
+  separate definitions.
+- [Conversion example](examples/village-militia-conversions/pack.mcmeta) adds
+  `vgg_example:militia_conversions`. Selecting this pool for a difficulty
+  restricts that pool to conversions. Enable Conversion under Eligible Spawn
+  Sources and turn off Replace Crossbows Only for sword conversions. To
+  include both conversions and other eligible sources, use the built-in
+  Village Militia pool instead.
+
 ## Spawn eggs and existing configurations
 
 New configurations allow structure and spawn-egg origins to receive automatic
@@ -75,7 +132,7 @@ Format 4 retains the complete format-3 schema and adds an optional canonical
 [guard-roles.md](guard-roles.md). Formats 1 through 3 reject the field and
 retain their prior selection and issuance meaning.
 
-`gun` must be a canonical namespaced TaCZ gun ID. `weight` must be a positive
+`gun` must be a canonical namespaced ID from a supported gun mod. `weight` must be a positive
 32-bit integer. Selection probability is an entry's weight divided by the sum
 of all weights in that pool; weights do not need to add to 100.
 
@@ -164,7 +221,7 @@ state:
 ```
 
 `validate` checks all published entries, or one pool, through the same
-non-mutating TaCZ compatibility analyzer used before issuance. Its summary is
+non-mutating compatibility analyzer used before issuance. Its summary is
 capped at 20 actionable warnings/errors. Compatible guns whose explosive
 property script needs a living guard are counted separately as
 `contextDependent`; they are informational rather than warnings because actual
@@ -252,8 +309,8 @@ sidearm compatibility, eligibility, ammunition, and explosive state separately.
 
 Before replacing the starter crossbow, issuance snapshots the guard's original
 main hand and three dedicated ammunition slots, then preflights all requested
-reserve stacks against a scratch inventory. Format 3 requires one complete
-compatible stack for each weapon, even for a shared caliber. The real commit
+reserve stacks against a scratch inventory. Format 3 requires a complete supply for each weapon,
+even when both use the same ammo. The real commit
 covers ammunition, private configured-sidearm storage, primary hand, and guard
 provenance. Any unexpected handler, storage, equipment, or provenance failure
 restores the snapshots; another mod's existing sidearm is never displaced. A
@@ -267,7 +324,7 @@ version-1 provenance record containing the selected pool, gun ID, difficulty,
 and spawn source. The freshly built gun is stamped only after all Step 5
 validation has succeeded, and the matching guard record is published only
 after the gun/ammunition transaction commits. A record is active only when both
-copies decode under the current schema, agree exactly, and TaCZ still identifies
+copies decode under the current schema, agree exactly, and the provider still identifies
 the effective primary as the recorded gun. When a sidearm is active, that
 primary is authenticated in private stowed-primary storage rather than assumed
 to be in the main hand.

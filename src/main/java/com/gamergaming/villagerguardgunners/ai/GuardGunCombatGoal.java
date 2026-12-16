@@ -1,5 +1,6 @@
 package com.gamergaming.villagerguardgunners.ai;
 
+import com.gamergaming.villagerguardgunners.guns.GuardOwnership;
 import com.gamergaming.villagerguardgunners.guns.GunProviders;
 import java.util.EnumSet;
 import com.gamergaming.villagerguardgunners.ai.tactics.GuardTacticalController;
@@ -121,6 +122,10 @@ public final class GuardGunCombatGoal extends Goal {
 
     @Override
     public boolean canUse() {
+        if (!gunController.mayControl()) {
+            gunController.restoreBeforeHandoff();
+            return false;
+        }
         if (com.gamergaming.villagerguardgunners.medical.TransportRuntime.busy(guard)) return false;
         if (com.gamergaming.villagerguardgunners.medical.GuardLifeRuntime.blocked(guard) || com.gamergaming.villagerguardgunners.medical.MedicRuntime.retreating(guard) || guard.level().isClientSide || !com.gamergaming.villagerguardgunners.api.GuardEquipmentServiceAccess.get(guard).readable()) {
             return false;
@@ -147,6 +152,7 @@ public final class GuardGunCombatGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
+        if (!gunController.mayControl()) return false;
         if (com.gamergaming.villagerguardgunners.medical.TransportRuntime.busy(guard)) return false;
         if (com.gamergaming.villagerguardgunners.medical.GuardLifeRuntime.blocked(guard) || com.gamergaming.villagerguardgunners.medical.MedicRuntime.retreating(guard) || guard.level().isClientSide || !com.gamergaming.villagerguardgunners.api.GuardEquipmentServiceAccess.get(guard).readable()) {
             return false;
@@ -178,6 +184,7 @@ public final class GuardGunCombatGoal extends Goal {
 
     @Override
     public void start() {
+        if (!gunController.mayControl()) return;
         com.gamergaming.villagerguardgunners.ai.tactics.GuardCombatDuty.capture(guard);
         running = true;
         combatDimension = guard.level().dimension();
@@ -235,7 +242,7 @@ public final class GuardGunCombatGoal extends Goal {
         running = false;
         combatDimension = null;
         lastInterruption = "goal stopped";
-        if (sidearmController.isSidearmActive()) {
+        if (gunController.mayControl() && sidearmController.isSidearmActive()) {
             gunController.prepareForSidearmTransition();
         }
         gunController.deactivate();
@@ -262,6 +269,10 @@ public final class GuardGunCombatGoal extends Goal {
     @Override
     public void tick() {
         supportMayFire = false;
+        if (!gunController.mayControl()) {
+            if (running) interrupt("external guard control");
+            return;
+        }
         if (guard.isRemoved() || !guard.isAlive() || (combatDimension != null
                 && combatDimension != guard.level().dimension())) {
             interrupt("entity lifecycle changed");
@@ -501,7 +512,7 @@ public final class GuardGunCombatGoal extends Goal {
 
     /** Other guards read only this controller's already-computed shot and weapon facts. */
     public boolean providesTacticalSupport(long now, LivingEntity threatenedTarget) {
-        return supportMayFire && !tacticalNavigation.isMoving() && !investigation.isMoving() && threatenedTarget != null && guard.getTarget() == threatenedTarget
+        return supportMayFire && GuardOwnership.canControl(guard) && !tacticalNavigation.isMoving() && !investigation.isMoving() && threatenedTarget != null && guard.getTarget() == threatenedTarget
                 && target == threatenedTarget && supportStack == guard.getMainHandItem()
                 && supportReadiness == WeaponReadiness.READY && now >= supportTick && now - supportTick <= 10
                 && safetyTarget == threatenedTarget && cachedSafeShot

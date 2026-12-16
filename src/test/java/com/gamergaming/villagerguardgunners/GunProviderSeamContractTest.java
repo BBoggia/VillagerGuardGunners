@@ -73,7 +73,9 @@ final class GunProviderSeamContractTest {
         var owners = java.util.Map.of(
                 "com.mrcrayfish", "compat/cgm/",
                 "com.vicmatskiv", "compat/pointblank/",
-                "mod.pbj", "compat/pointblank/");
+                "mod.pbj", "compat/pointblank/",
+                "com.scarasol.pillagers_gun", "compat/pillagersgun/",
+                "ewewukek.musketmod", "compat/musketmod/");
         List<String> offenders = new ArrayList<>();
         Path main = projectDirectory.resolve(MAIN);
         try (Stream<Path> files = Files.walk(main)) {

@@ -10,17 +10,18 @@ import java.util.function.Function;
  * Chooses which provider's driver serves a guard.
  *
  * <p>Each provider gets at most one driver per guard, created the first time
- * one of its guns is held and kept afterwards. A stack that no provider claims
- * deactivates but retains the current driver, so an empty hand keeps reporting through
- * the driver that last owned a gun.</p>
+ * one of its guns is held and kept afterwards. The cache remains available for
+ * diagnostics after a handoff, but actions go to an inert driver until reclaimed.</p>
  */
 final class DriverSwitch {
     private final Function<GunProvider, WeaponDriver> factory;
     private final Map<String, WeaponDriver> drivers = new LinkedHashMap<>(2);
     private String currentProviderId;
+    private final WeaponDriver idle;
     private WeaponDriver current;
 
-    DriverSwitch(GunProvider fallback, Function<GunProvider, WeaponDriver> factory) {
+    DriverSwitch(GunProvider fallback, Function<GunProvider, WeaponDriver> factory, WeaponDriver idle) {
+        this.idle = Objects.requireNonNull(idle, "idle");
         Objects.requireNonNull(fallback, "fallback");
         this.factory = Objects.requireNonNull(factory, "factory");
         this.current = driverFor(fallback);
@@ -39,15 +40,18 @@ final class DriverSwitch {
     WeaponDriver select(Optional<GunProvider> claimed) {
         GunProvider next = claimed.orElse(null);
         if (next == null) {
-            current.deactivate();
-            return current;
+            WeaponDriver previous = current;
+            currentProviderId = null;
+            current = idle;
+            if (previous != idle) previous.deactivate();
+            return idle;
         }
         if (next.id().equals(currentProviderId)) {
             return current;
         }
         // Create before releasing the old driver: a failed creation changes nothing.
         WeaponDriver selected = driverFor(next);
-        current.deactivate();
+        if (current != idle) current.deactivate();
         current = selected;
         currentProviderId = next.id();
         return current;
@@ -60,10 +64,6 @@ final class DriverSwitch {
             }
         }
         return Optional.empty();
-    }
-
-    java.util.Collection<WeaponDriver> created() {
-        return java.util.List.copyOf(drivers.values());
     }
 
     /** The driver already created for a provider, if any. Never creates one. */

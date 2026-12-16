@@ -45,7 +45,10 @@ final class NaturalGuardSpawnIntegrationContractTest {
                         "VILLAGER_GUARD_GUNNERS_PENDING_NATURAL_SPAWN_TAG")),
                 () -> assertTrue(conversionMixin.contains("NaturalGuardSpawnSource.CONVERSION")),
                 () -> assertTrue(integration.contains(
-                        "if (!guard.getMainHandItem().isEmpty())")),
+                        "if (!guard.getMainHandItem().isEmpty() || PendingGuardEquipment.of(guard).ready())")),
+                () -> assertTrue(integration.contains("PendingGuardEquipment.of(guard).capture(original)")),
+                () -> assertTrue(guardMixin.contains("pendingEquipment.load(")),
+                () -> assertTrue(guardMixin.contains("pendingEquipment.save(")),
                 () -> assertTrue(integration.contains("level.getServer().tell(new TickTask(")),
                 () -> assertTrue(integration.contains("level.getEntities(")),
                 () -> assertTrue(integration.contains("maximumCount - loaded")),

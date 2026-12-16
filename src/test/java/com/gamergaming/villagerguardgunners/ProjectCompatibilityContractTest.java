@@ -61,12 +61,27 @@ final class ProjectCompatibilityContractTest {
     @Test
     void declaresRequiredLibrariesAndOptionalGunMods() {
         assertAll(
-                () -> assertDependency(true, "guardvillagers", "[1.20.1-1.6.19]"),
+                () -> assertDependency(true, "guardvillagers", property("guard_villager_version_range")),
                 () -> assertDependency(false, "cgm", "[0,)"),
                 () -> assertDependency(false, "pointblank", "[0,)"),
+                () -> assertDependency(false, "pillagers_gun", "[0,)"),
+                () -> assertDependency(false, "musketmod", "[0,)"),
                 () -> assertDependency(false, "tacz", property("tacz_version_range")),
                 () -> assertDependency(true, "fzzy_config", property("fzzy_config_version_range")),
                 () -> assertDependency(true, "kotlinforforge", property("kotlin_for_forge_version_range")));
+    }
+
+    @Test
+    void acceptsGuardVillagersFromTheCompilationBaselineOnward() throws InvalidVersionSpecificationException {
+        String specification = property("guard_villager_version_range");
+        assertEquals("[1.20.1-1.6.19,)", specification);
+        VersionRange range = VersionRange.createFromVersionSpec(specification);
+        for (String version : new String[]{"1.20.1-1.6.19", "1.20.1-1.6.20", "1.20.1-1.7.0", "1.20.1-2.0.0"}) {
+            assertTrue(range.containsVersion(new DefaultArtifactVersion(version)), version);
+        }
+        for (String version : new String[]{"1.20.1-1.6.18", "1.20.1-1.6.19-rc1"}) {
+            assertFalse(range.containsVersion(new DefaultArtifactVersion(version)), version);
+        }
     }
 
     @Test

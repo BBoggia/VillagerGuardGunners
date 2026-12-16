@@ -1,7 +1,8 @@
 # Villager Guard Gunners
 
 Villager Guard Gunners lets guards use guns, ammo, and sidearms from Timeless and
-Classics Zero (TaCZ), MrCrayfish’s Gun Mod (CGM), and Point Blank.
+Classics Zero (TaCZ), MrCrayfish’s Gun Mod (Unofficial), Point Blank,
+Pillager’s Gun and Musket Mod.
 
 Guards can aim, move, fire, reload, use backup pistols, follow individual
 orders, join squads, restock from Village Armories, and protect their allies.
@@ -48,7 +49,7 @@ orders, join squads, restock from Village Armories, and protect their allies.
 In Fzzy Config, use **Ammo Quality of Life → Infinite Ammo**. Off is the default.
 Both virtual modes apply to existing and new guards. Choose normal reloads or
 supplied magazines without reloads. Creative-box mode gives new TaCZ loadouts
-compatible boxes and gives CGM and Point Blank loadouts ordinary ammo. You can
+compatible boxes and gives other loadouts ordinary ammo. You can
 equip existing guards manually. Issued boxes remain
 usable after changing modes. Firing safety, heat and action cycling stay active.
 
@@ -60,7 +61,7 @@ The current build has these requirements:
 | --- | --- |
 | Minecraft | 1.20.1 |
 | Forge | 47.4.10 or newer 47.x release |
-| Guard Villagers | 1.20.1-1.6.19 |
+| Guard Villagers | 1.6.19 or newer for Minecraft 1.20.1 |
 | Fzzy Config | 0.7.6+1.20.1 or 0.7.7+1.20.1 (Forge) |
 | Kotlin for Forge | 4.12.0 |
 | Java | 17 |
@@ -73,9 +74,17 @@ Gun mods are optional. You can install more than one.
 | TaCZ 1.1.8 or newer | TaCZ guns, compatible gun packs, loose ammo, and boxes |
 | MrCrayfish’s Gun Mod (Unofficial) with Framework | CGM guns and ammo, including launchers. Guards hold fire when CGM’s improved hitboxes setting is enabled. |
 | Vic’s Point Blank or Point Blank: Jelly with GeckoLib | Hitscan guns and matching ammo. Guards hold fire with projectile and explosive weapons. Install one Point Blank variant. |
+| Pillager’s Gun 4.0.1 | Pistol, shotgun, assault rifle and sniper rifle with matching refills. Requires TaCZ 1.2.0 or newer if you install both. |
+| Musket Mod 1.5.4 with Cloth Config API | Five guns with cartridges, including the scoped and bayonet variants. |
 
 With no gun mod installed, guards keep their normal weapons. Village services
 and guard orders remain available.
+
+See [Pillager’s Gun and Musket Mod compatibility](docs/village-gun-compatibility.md)
+for tested builds, accepted items and equipment settings. To use the built-in
+[Village Militia pool](docs/natural-guard-loadouts.md#village-militia), select
+`villagerguardgunners:village_militia` for the desired difficulty.
+No extra datapack is needed.
 
 See [Quartermaster service](docs/quartermaster-service.md) for automatic
 equipment stocking and station setup.
@@ -309,7 +318,7 @@ These diagnostics do not issue equipment, locate structures, or load chunks.
 
 ## Documentation
 
-- [Version 1.12 release notes](docs/releases/1.12.md)
+- [Version 1.13 release notes](docs/releases/1.13.md)
 - [Current development changelog](CHANGELOG.md)
 - [CurseForge description](docs/curseforge-description.md)
 - [Configuration](docs/configuration.md)

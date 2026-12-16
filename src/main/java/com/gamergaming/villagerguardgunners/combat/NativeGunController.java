@@ -1,5 +1,6 @@
 package com.gamergaming.villagerguardgunners.combat;
 
+import com.gamergaming.villagerguardgunners.guns.GuardOwnership;
 import com.gamergaming.villagerguardgunners.ammunition.GuardInfiniteAmmo;
 import com.gamergaming.villagerguardgunners.compat.tacz.TaCZRuntimeCompatibility;
 import com.gamergaming.villagerguardgunners.compat.tacz.provider.TaczAmmoSummary;
@@ -1219,7 +1220,7 @@ public final class NativeGunController implements WeaponDriver {
     }
 
     private boolean roundEligible(ShotSession session) {
-        return sessionValid(session) && session.eligibility.getAsBoolean()
+        return GuardOwnership.canControl(guard) && sessionValid(session) && session.eligibility.getAsBoolean()
                 && !GuardBurstSafetyAccess.isSuppressed(guard) && guard.hasLineOfSight(session.target)
                 && !operator.getSynReloadState().getStateType().isReloading()
                 && !operator.getSynIsBolting() && operator.getSynDrawCoolDown() <= 0;

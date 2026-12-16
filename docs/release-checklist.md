@@ -9,12 +9,13 @@ the relevant manual rows pass against the exact files being distributed.
 - Version: use `mod_version` in `gradle.properties` and the matching file in `docs/releases/`.
 - Minecraft: `1.20.1`
 - Forge: `47.4.10` minimum; compatible 47.x releases
-- Guard Villagers: `1.20.1-1.6.19`
-- Optional TaCZ version: `1.1.8` or newer for Minecraft `1.20.1` (`[1.1.8,)`).
+- Guard Villagers: 1.6.19 or newer for Minecraft 1.20.1
+- Check [Pillager’s Gun and Musket Mod compatibility](village-gun-compatibility.md#forge-1201). If you combine Pillager’s Gun 4.0.1 with TaCZ, use TaCZ 1.2.0 or newer.
+- Optional TaCZ version without Pillager’s Gun: `1.1.8` or newer for Minecraft `1.20.1` (`[1.1.8,)`).
   The compile dependency remains pinned by `tacz_version`; the loader range is
   defined separately by `tacz_version_range` in `gradle.properties`.
-- Other optional gun mods: MrCrayfish’s Gun Mod (Unofficial) with Framework, or either Vic’s Point Blank or Point Blank: Jelly with GeckoLib.
-- Fzzy Config: `0.7.6+1.20.1` or `0.7.7+1.20.1`, Forge builds
+- MrCrayfish’s Gun Mod (Unofficial) needs Framework. Vic’s Point Blank and Point Blank Jelly need GeckoLib. Install only one Point Blank build.
+- Fzzy Config: 0.7.6 or newer 0.7.x for Forge
 - Kotlin for Forge: `4.12.0`
 - Automated baseline gun pack: TaCZ Default Gun Pack bundled with TaCZ
   `1.1.8-hotfix`. Record additional tested pack versions with candidate evidence.

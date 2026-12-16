@@ -33,7 +33,8 @@ public enum GuardCombatStatus {
     RECOVERY_REQUIRED(23, "recovery_required"),
     UNSUPPORTED_GUN(24, "unsupported_gun"),
     SAFETY_CHECK_LIMIT(25, "safety_check_limit"),
-    SAFETY_CHECK_UNAVAILABLE(26, "safety_check_unavailable");
+    SAFETY_CHECK_UNAVAILABLE(26, "safety_check_unavailable"),
+    EXTERNAL_CONTROL(27, "external_control");
 
     private static final String TRANSLATION_PREFIX =
             "container.villagerguardgunners.combat_status.";

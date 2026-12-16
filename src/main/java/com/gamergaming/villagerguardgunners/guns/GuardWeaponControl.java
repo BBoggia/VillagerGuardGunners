@@ -1,5 +1,10 @@
 package com.gamergaming.villagerguardgunners.guns;
 
+import com.gamergaming.villagerguardgunners.api.GuardEquipmentServiceAccess;
+import com.gamergaming.villagerguardgunners.api.GuardSidearmAccess;
+import com.gamergaming.villagerguardgunners.medical.TransportRuntime;
+import com.gamergaming.villagerguardgunners.sidearm.GuardSidearmTransactions;
+import com.gamergaming.villagerguardgunners.sidearm.SidearmState;
 import com.gamergaming.villagerguardgunners.combat.GuardCombatStatus;
 import com.gamergaming.villagerguardgunners.combat.GuardShotSafety;
 import com.gamergaming.villagerguardgunners.combat.WeaponReadiness;
@@ -23,23 +28,79 @@ public final class GuardWeaponControl implements WeaponDriver {
     private final DriverSwitch drivers;
     private final WeaponDriver unboundDiagnostics;
     private ItemStack resolvedStack;
+    private boolean externalGoal;
+    private boolean gatedGoal;
+    private GuardEquipmentHandoff equipmentHandoff;
+
+    public GuardEquipmentHandoff equipmentHandoff() {
+        return equipmentHandoff;
+    }
+
+    public void reserveEquipment(GuardEquipmentHandoff handoff) {
+        if (equipmentHandoff == null) equipmentHandoff = Objects.requireNonNull(handoff);
+    }
+
+    public boolean externalGoalGated() {
+        return gatedGoal;
+    }
+
+    public boolean externalGoalInstalled() {
+        return externalGoal;
+    }
+
+    public void externalGoalInstalled(boolean installed) {
+        externalGoalInstalled(installed, false);
+    }
+
+    public void externalGoalInstalled(boolean installed, boolean gated) {
+        externalGoal = installed;
+        gatedGoal = installed && gated;
+        if (installed) mayControl();
+    }
+
+    /** Re-evaluate ownership even if the main hand still references the same stack. */
+    public boolean mayControl() {
+        if (GuardOwnership.canControl(guard)) return true;
+        release();
+        return false;
+    }
+
+    /** Only the selector can restore a saved pair after releasing the old driver.
+     * The gated external goal cannot run until the primary is back in place. */
+    public void restoreBeforeHandoff() {
+        if (gatedGoal && drivers.current() == unboundDiagnostics && !guard.isUsingItem()
+                && GuardSidearmAccess.getState(guard) == SidearmState.SIDEARM_ACTIVE
+                && GuardEquipmentServiceAccess.get(guard).readable() && !TransportRuntime.busy(guard)) {
+            GuardSidearmTransactions.returnPrimary(guard, true);
+        }
+    }
+
+    private void release() {
+        resolvedStack = null;
+        if (drivers.current() != unboundDiagnostics) drivers.select(Optional.empty());
+    }
 
     public GuardWeaponControl(Guard guard) {
         this.guard = Objects.requireNonNull(guard, "guard");
         this.unboundDiagnostics = NoGunProvider.INSTANCE.createDriver(guard);
         // The fallback driver exists from construction, as the goal's controller always has.
-        this.drivers = new DriverSwitch(GunProviders.fallback(), provider -> provider.createDriver(guard));
+        this.drivers = new DriverSwitch(
+                GunProviders.fallback(), provider -> provider.createDriver(guard), unboundDiagnostics);
         ((GuardWeaponControlAccess) guard).villagerGuardGunners$setWeaponControl(this);
     }
 
     /** Gun ownership is independent of any driver's retry or refresh timers. */
     public boolean canUseGunGoal(ItemStack heldStack) {
-        return GunProviders.isGun(heldStack);
+        return GuardOwnership.combat(guard, heldStack).managed();
     }
 
     /** The driver for the stack currently in the guard's main hand. */
     public WeaponDriver active() {
         ItemStack held = guard.getMainHandItem();
+        if (held.isEmpty() || !GuardOwnership.canControl(guard)) {
+            release();
+            return unboundDiagnostics;
+        }
         if (held != resolvedStack) {
             drivers.select(GunProviders.find(held));
             resolvedStack = held;
@@ -54,8 +115,11 @@ public final class GuardWeaponControl implements WeaponDriver {
 
     /** Existing held-weapon driver only. Inspection must never select or create a driver. */
     public WeaponDriver observedDriver() {
-        if (guard.getMainHandItem() != resolvedStack) return unboundDiagnostics;
-        return GunProviders.find(guard.getMainHandItem())
+        ItemStack held = guard.getMainHandItem();
+        if (held.isEmpty() || held != resolvedStack || !GuardOwnership.canControl(guard)) {
+            return unboundDiagnostics;
+        }
+        return GunProviders.find(held)
                 .flatMap(provider -> drivers.driver(provider.id())).orElse(unboundDiagnostics);
     }
 
@@ -88,7 +152,7 @@ public final class GuardWeaponControl implements WeaponDriver {
     @Override
     public void deactivate() {
         // No selection here: a weapon may have been removed before the goal stops.
-        for (WeaponDriver driver : drivers.created()) driver.deactivate();
+        if (mayControl()) drivers.current().deactivate();
     }
 
     @Override

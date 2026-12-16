@@ -6,6 +6,36 @@ in local development notes.
 
 ## Unreleased
 
+## 1.13 - 2026-12-16
+
+### Added
+
+- Guards can use the pistol, shotgun, assault rifle and sniper rifle from Pillager’s Gun 4.0.1, with a separate refill item for each.
+- Guards can use all five Musket Mod 1.5.4 guns and carry cartridges. The built-in Village Militia pool gives new guards a mix of Musket Mod equipment.
+- Village Armories, emergency sharing and Quartermaster services accept the new supplies. Quartermasters can sell refills and cartridges. Optional gun sales include an unloaded musket and pistol.
+
+### Changed
+
+- The bundled Easy, Normal and Hard pools can equip new guards from these mods when none of their original entries are available. Existing choices keep their weights.
+- Guards do not drop the gun from an automatic Pillager’s Gun loadout. Refills and player replacements follow the usual drop settings.
+
+### Fixed
+
+- Guards keep the correct ammo after a world reload, even when a Pillager’s Gun item had no saved data before its first use. Broken Musket Mod items stay gone.
+- Turning off **Combat and Village AI** lets Pillager’s Gun handle its own guns on versions with guard support.
+
+### Compatibility
+
+- Pillager’s Gun 4.0.1 no longer restores a guard’s starting gun after you change it. In Automatic mode, Guard Orders apply to TaCZ guns even when Pillager’s Gun equips them.
+- Guards skip a second automatic loadout when Pillager’s Gun controls their equipment. Watchtower and garrison assignments still apply.
+- Added a Pillager’s Gun preference under Compatibility. Use `/vgg inspect` to see which mod controls a guard’s equipment, combat and ammo. Villager Guard Gunners steps aside when it cannot take exclusive control.
+- If you install both Pillager’s Gun 4.0.1 and TaCZ, use TaCZ 1.2.0 or newer.
+
+## 1.12.1 - 2026-12-15
+
+- Fixed an issue with Guard Villagers 1.6.20 that could leave later villages without guards when they reused the same structure template.
+- Guard Villagers 1.6.20 and newer versions for Minecraft 1.20.1 now pass the dependency check. You can keep using Guard Villagers 1.6.19.
+
 ## 1.12 - 2026-11-18
 
 - Added support for MrCrayfish’s Gun Mod (Unofficial), Vic’s Point Blank, and Point Blank: Jelly. TaCZ is optional. Guard Orders, squads, patrols, and village services work without a gun mod.

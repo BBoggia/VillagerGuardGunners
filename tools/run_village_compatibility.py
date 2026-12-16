@@ -496,7 +496,7 @@ def launch_arguments(runtime, jars, case, run):
              'quartermasterClaimChecks': case.get('quartermasterClaimChecks', False),
              'definitionReloadChecks': case.get('definitionReloadChecks', False)}
     props.update(case.get('features', {}))
-    for key in BASE_MODS:
+    for key in (BASE_MODS if jars is not None else ()):
         provider = jars['providers'][key].split('!/', 1)[0]
         props['jar.' + key] = str(game / 'mods' / Path(provider).name)
     args = [runtime['java'], '-Xmx4G']

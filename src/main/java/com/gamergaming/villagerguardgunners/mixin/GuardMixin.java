@@ -1,5 +1,9 @@
 package com.gamergaming.villagerguardgunners.mixin;
 
+import com.gamergaming.villagerguardgunners.guns.GunProviders;
+
+import com.gamergaming.villagerguardgunners.spawn.PendingGuardEquipment;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -76,6 +80,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
@@ -101,6 +106,11 @@ public abstract class GuardMixin extends Mob implements GuardAmmoAccess, com.gam
     private Object villagerGuardGunners$shotController;
     @Unique
     private com.gamergaming.villagerguardgunners.guns.GuardWeaponControl villagerGuardGunners$weaponControl;
+
+    @Override
+    public float villagerGuardGunners$mainHandDropChance() {
+        return getEquipmentDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+    }
 
     @Override
     public com.gamergaming.villagerguardgunners.guns.GuardWeaponControl villagerGuardGunners$getWeaponControl() {
@@ -264,6 +274,14 @@ public abstract class GuardMixin extends Mob implements GuardAmmoAccess, com.gam
     private volatile NaturalGuardSpawnSource villagerGuardGunners$pendingNaturalLoadoutSpawnSource;
 
     @Unique
+    private final PendingGuardEquipment villagerGuardGunners$pendingEquipment = new PendingGuardEquipment();
+
+    @Override
+    public PendingGuardEquipment villagerGuardGunners$pendingEquipment() {
+        return villagerGuardGunners$pendingEquipment;
+    }
+
+    @Unique
     private volatile boolean villagerGuardGunners$naturalLoadoutSelectionAttempted;
 
     @Unique
@@ -406,6 +424,9 @@ public abstract class GuardMixin extends Mob implements GuardAmmoAccess, com.gam
             case INACTIVE_GUARD -> Component.translatable(
                     "message.villagerguardgunners.ammo_deposit.inactive_guard")
                     .withStyle(ChatFormatting.YELLOW);
+            case UNMANAGED_GUN -> Component.translatable(
+                    "message.villagerguardgunners.ammo_deposit.unmanaged_gun")
+                    .withStyle(ChatFormatting.YELLOW);
             case NO_GUN -> Component.translatable(
                     "message.villagerguardgunners.ammo_deposit.no_gun")
                     .withStyle(ChatFormatting.YELLOW);
@@ -521,9 +542,25 @@ public abstract class GuardMixin extends Mob implements GuardAmmoAccess, com.gam
 
     @Inject(method = "readAdditionalSaveData", at = @At("RETURN"))
     private void authenticateNaturalLoadoutAfterRead(CompoundTag compound, CallbackInfo ci) {
-        // Vanilla equipment is not available at HEAD. Authenticate only after
-        // Guard Villagers has restored the main-hand item.
+        // Guard Villagers reads HandItems twice. Vanilla saves its copy, while actions
+        // mutate the guard inventory. Reuse the live stack before authenticating a
+        // sidearm, but never replace a conflicting hand supplied by another mod.
+        ItemStack held = getMainHandItem();
+        if (GunProviders.isGun(held)) {
+            var hands = getHandSlots().iterator();
+            if (hands.hasNext()) {
+                ItemStack vanilla = hands.next();
+                if (vanilla != held && ItemStack.matches(vanilla, held)) {
+                    setItemSlot(EquipmentSlot.MAINHAND, held);
+                }
+            }
+        }
         villagerGuardGunners$sidearmStorage.authenticateActiveSidearm(getMainHandItem());
+        if (villagerGuardGunners$hasPendingNaturalLoadout()) {
+            villagerGuardGunners$pendingEquipment.load((Guard) (Object) this, compound);
+        } else {
+            villagerGuardGunners$pendingEquipment.reset();
+        }
         villagerGuardGunners$reconcileNaturalLoadoutProvenance();
     }
 
@@ -564,7 +601,9 @@ public abstract class GuardMixin extends Mob implements GuardAmmoAccess, com.gam
             compound.putString(
                     VILLAGER_GUARD_GUNNERS_PENDING_NATURAL_SPAWN_TAG,
                     pendingSpawnSource.name());
+            villagerGuardGunners$pendingEquipment.save((Guard) (Object) this, compound);
         } else {
+            PendingGuardEquipment.clear(compound);
             compound.remove(VILLAGER_GUARD_GUNNERS_PENDING_NATURAL_SPAWN_TAG);
         }
 
@@ -948,6 +987,11 @@ public abstract class GuardMixin extends Mob implements GuardAmmoAccess, com.gam
         villagerGuardGunners$pendingNaturalLoadoutSpawnSource = null;
         villagerGuardGunners$naturalLoadoutSelectionAttempted = true;
         return source;
+    }
+
+    @Override
+    public boolean villagerGuardGunners$hasPendingNaturalLoadout() {
+        return villagerGuardGunners$pendingNaturalLoadoutSpawnSource != null;
     }
 
     @Override

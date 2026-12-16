@@ -37,14 +37,20 @@ def launch(directory, java, suite, marker, log_name):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--suite', choices=['cgm', 'pointblank', 'jelly', 'none', 'smoke'], required=True)
+    parser.add_argument('--suite', choices=['cgm', 'pointblank', 'jelly', 'none', 'smoke', 'village_guns'], required=True)
     parser.add_argument('--libraries', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--jar', type=Path, action='append', required=True,
                         help='One installed jar. Include the built provider probe for combat suites.')
     parser.add_argument('--java', default='java', help='Java 17 executable')
     parser.add_argument('--accept-eula', action='store_true', required=True)
+    parser.add_argument('--clients', action='store_true', help='Use two installed clients with village_guns')
     args = parser.parse_args()
+    if args.suite == 'village_guns':
+        import village_gun_qa
+        return village_gun_qa.run(args.output, args.java, args.libraries, args.jar, '47.4.10', args.clients)
+    if args.clients:
+        parser.error('--clients requires --suite village_guns')
     directory = args.output.resolve()
     directory.mkdir(parents=True, exist_ok=False)
     mods = directory / 'mods'

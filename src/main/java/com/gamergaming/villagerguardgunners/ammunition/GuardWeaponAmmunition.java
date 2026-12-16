@@ -1,5 +1,6 @@
 package com.gamergaming.villagerguardgunners.ammunition;
 
+import com.gamergaming.villagerguardgunners.guns.GuardOwnership;
 import com.gamergaming.villagerguardgunners.guns.GunProviders;
 import com.gamergaming.villagerguardgunners.api.GuardSidearmAccess;
 import com.gamergaming.villagerguardgunners.sidearm.SidearmState;
@@ -60,7 +61,14 @@ public final class GuardWeaponAmmunition {
         if (guard == null) {
             return SupplyAssessment.failed(SupplyStatus.NO_GUN);
         }
-        return assessPhysicalSupply(captureLoadout(guard), candidate);
+        Loadout loadout = captureLoadout(guard);
+        if (!GuardOwnership.canSupply(guard)) return SupplyAssessment.failed(SupplyStatus.NO_GUN);
+        // Keep the read-only loadout intact for screens. Limit only the recipients of a transfer.
+        boolean primary = GuardOwnership.supplies(guard, loadout.primary).managed();
+        boolean sidearm = GuardOwnership.supplies(guard, loadout.sidearm).managed();
+        if (primary && sidearm) return assessPhysicalSupply(loadout, candidate);
+        return assessPhysicalSupply(new Loadout(loadout.state(), loadout.activeRole(),
+                primary ? loadout.primary : ItemStack.EMPTY, sidearm ? loadout.sidearm : ItemStack.EMPTY), candidate);
     }
 
     static SupplyAssessment assessPhysicalSupply(

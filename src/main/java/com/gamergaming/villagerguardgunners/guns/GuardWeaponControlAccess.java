@@ -9,6 +9,9 @@ public interface GuardWeaponControlAccess {
 
     void villagerGuardGunners$setWeaponControl(GuardWeaponControl control);
 
+    /** Restore the vanilla drop chance if an external assignment is rejected. */
+    float villagerGuardGunners$mainHandDropChance();
+
     /** Empty until the guard's combat goal has been created. */
     static Optional<GuardWeaponControl> control(Guard guard) {
         return Optional.ofNullable(((GuardWeaponControlAccess) guard).villagerGuardGunners$getWeaponControl());

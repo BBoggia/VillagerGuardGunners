@@ -10,7 +10,16 @@ public final class ServiceNeeds {
         INCOMPATIBLE_STOCK, DEFINITION_UNAVAILABLE, CONDITIONAL, NOT_CONFIGURED, MANUAL,
         PROFILE_MISSING, UNAVAILABLE, SOURCE_RESTRICTED, RESERVE_NOT_PHYSICAL }
     public record Variant(String key, String itemId, String gunId, String ammoId, Kind kind,
-            boolean definitionKnown, boolean physicalReserve) {}
+            boolean definitionKnown, boolean physicalReserve, int unitsPerItem) {
+        public Variant(String key, String itemId, String gunId, String ammoId, Kind kind,
+                boolean definitionKnown, boolean physicalReserve) {
+            this(key, itemId, gunId, ammoId, kind, definitionKnown, physicalReserve, 1);
+        }
+
+        int reserveItems(int target) {
+            return target <= 0 ? 0 : 1 + (target - 1) / Math.max(1, unitsPerItem);
+        }
+    }
     public record Stack(String variant, int count) {
         public Stack { if (count < 0 || (count > 0 && variant == null)) throw new IllegalArgumentException("Invalid stack"); }
         public static Stack empty() { return new Stack(null, 0); }
@@ -24,7 +33,7 @@ public final class ServiceNeeds {
             boolean profileMissing, boolean readable, boolean replace, int ammoReserve, int medicalReserve,
             Set<String> medicines, boolean medicalConfigured, Set<String> returnable,
             Map<String, List<Integer>> capacities, Set<String> sources, boolean restrictedSources,
-            Set<String> infiniteWeapons) {
+            Set<String> reserveExempt) {
         public GuardInput(UUID id, List<Stack> inventory, List<Rule> equipment, boolean manual,
                 boolean profileMissing, boolean readable, boolean replace, int ammoReserve, int medicalReserve,
                 Set<String> medicines, boolean medicalConfigured, Set<String> returnable,
@@ -33,7 +42,7 @@ public final class ServiceNeeds {
                     medicines, medicalConfigured, returnable, capacities, sources, restrictedSources, Set.of());
         }
         public GuardInput {
-            infiniteWeapons = Set.copyOf(infiniteWeapons);
+            reserveExempt = Set.copyOf(reserveExempt);
             inventory = List.copyOf(inventory); equipment = List.copyOf(equipment);
             medicines = Set.copyOf(medicines); returnable = Set.copyOf(returnable); sources = Set.copyOf(sources);
             Map<String,List<Integer>> copy = new HashMap<>(); capacities.forEach((k,v)->copy.put(k,List.copyOf(v))); capacities = Map.copyOf(copy);
@@ -129,6 +138,7 @@ public final class ServiceNeeds {
             }
             // One reserve per distinct physical ammo type, even when both weapons share it.
             var ammoTypes=new LinkedHashMap<String,Set<String>>();
+            var reserveItems=new HashMap<String,Integer>();
             for(int weapon=0;weapon<2;weapon++) {
                 if(conditional[weapon]) rows.add(row("ammo",weapon,"",0,0,Reason.CONDITIONAL));
                 var stack=inventory.get(weapon); if(stack.emptyStack()) continue;
@@ -140,7 +150,7 @@ public final class ServiceNeeds {
                 if(!fact.physicalReserve()) {
                     rows.add(row("ammo",weapon,label(input,stack.variant()),0,0,Reason.RESERVE_NOT_PHYSICAL)); continue;
                 }
-                if(guard.infiniteWeapons().contains(stack.variant())) {
+                if(guard.reserveExempt().contains(stack.variant())) {
                     rows.add(row("ammo",weapon,label(input,stack.variant()),0,0,Reason.ACCEPTED)); continue;
                 }
                 if(fact.ammoId()==null) {
@@ -148,10 +158,12 @@ public final class ServiceNeeds {
                 }
                 var compatible=input.compatibleAmmo().getOrDefault(stack.variant(),Set.of());
                 // Shared reserves must work in both guns, including native tag-sensitive callbacks.
+                // Reports and transfers count items. Profile targets count rounds.
+                reserveItems.merge(fact.ammoId(), fact.reserveItems(guard.ammoReserve()), Math::max);
                 ammoTypes.merge(fact.ammoId(),new HashSet<>(compatible),(a,b)->{a.retainAll(b);return a;});
             }
             for(var ammo:ammoTypes.entrySet()) {
-                if(topUp(input,guard,inventory,remaining,rows,transfers,6,9,guard.ammoReserve(),ammo.getValue(),"ammo",ammo.getKey(),false,pending)>0)pending=null;
+                if(topUp(input,guard,inventory,remaining,rows,transfers,6,9,reserveItems.get(ammo.getKey()),ammo.getValue(),"ammo",ammo.getKey(),false,pending)>0)pending=null;
             }
             if(guard.medicalConfigured()) topUp(input,guard,inventory,remaining,rows,transfers,9,12,
                     guard.medicalReserve(),guard.medicines(),"medical","",true,pending);

@@ -84,9 +84,9 @@ final class NaturalGuardLoadoutParser {
                     format >= NaturalGuardLoadoutFormat.CONDITIONAL_VERSION
                             ? optionalConditions(entryJson, location)
                             : NaturalGuardLoadoutConditionSpec.ANY;
-            // An entry for a supported gun mod that is not installed is validated, then left out.
-            if (OptionalGunMods.isAbsent(gunId.getNamespace())
-                    || sidearmId != null && OptionalGunMods.isAbsent(sidearmId.getNamespace())) {
+            // Validate entries even when their optional provider is unavailable.
+            if (!OptionalGunMods.loadoutAvailable(gunId)
+                    || sidearmId != null && !OptionalGunMods.loadoutAvailable(sidearmId)) {
                 continue;
             }
             entries.add(new NaturalGuardLoadoutPool.Entry(

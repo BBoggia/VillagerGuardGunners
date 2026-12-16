@@ -8,6 +8,7 @@ public final class QaEntry {
     public QaEntry() {
         String suite = System.getProperty("vgg.qa.suite", "cgm");
         switch (suite) {
+            case "village_guns" -> { /* Client-only checks use the event subscriber. */ }
             case "none" -> net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(NoGunAcceptance::started);
             case "cgm" -> new CgmGunAcceptance();
             case "pointblank", "jelly" -> new PointBlankGunAcceptance();

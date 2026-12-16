@@ -75,6 +75,11 @@ public interface GunProvider {
         return isAmmoItem(stack);
     }
 
+    /** Each supply item is consumed as a complete refill, unlike loose rounds or reusable containers. */
+    default boolean usesWholeRefills() {
+        return false;
+    }
+
     /** True when the stack still supplies ammo: loose rounds, or a container that is not used up. */
     default boolean isUsableSupply(ItemStack stack) {
         return isAmmoItem(stack);
@@ -124,7 +129,7 @@ public interface GunProvider {
         return Optional.empty();
     }
 
-    /** Creates a stack of loose ammo. Empty when the ID is unknown or the count does not fit one stack. */
+    /** Creates a stack of matching physical supplies. Empty when the ID is unknown or the count does not fit one stack. */
     default Optional<ItemStack> createAmmo(ResourceLocation ammoId, int count) {
         return Optional.empty();
     }

@@ -1,0 +1,16 @@
+[
+  {
+    "modId": "pillagers_gun",
+    "version": "4.0.1",
+    "filename": "Pillagers-Gun-1.20.1-forge-4.0.1.jar",
+    "source": "https://www.curseforge.com/minecraft/mc-mods/pillagers-gun/files/9577220",
+    "sha256": "e5cd1f8aeb45fadf9a7b24b3da8ff43ca9435fb48ac1c5972b4bc255f5d02339"
+  },
+  {
+    "modId": "musketmod",
+    "version": "1.5.4",
+    "filename": "musketmod-1.20.1-forge-1.5.4.jar",
+    "source": "https://modrinth.com/mod/musket-mod/version/TMhHD4WK",
+    "sha256": "f5af730e079d9413a4811dbaaa01cab78e82723b62836b0892a4607dbfae5dec"
+  }
+]

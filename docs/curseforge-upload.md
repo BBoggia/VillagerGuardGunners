@@ -47,7 +47,7 @@ Mark each project as a required dependency on the CurseForge file:
 - Fzzy Config
 - Kotlin for Forge
 
-Mark Timeless and Classics Zero (TaCZ), MrCrayfish’s Gun Mod (Unofficial), Vic’s Point Blank, and Point Blank: Jelly as optional dependencies.
+Mark Timeless and Classics Zero (TaCZ), MrCrayfish’s Gun Mod (Unofficial), Vic’s Point Blank, Point Blank: Jelly, Pillager’s Gun and Musket Mod as optional dependencies.
 
 ## Final review
 

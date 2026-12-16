@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "entries": [
+    {"gun": "pillagers_gun:pistol", "weight": 2},
+    {"gun": "pillagers_gun:shotgun", "weight": 3},
+    {"gun": "pillagers_gun:assault_rifle", "weight": 3},
+    {"gun": "pillagers_gun:snipers_rifle", "weight": 2},
+    {"gun": "musketmod:pistol", "weight": 1},
+    {"gun": "musketmod:musket", "weight": 3},
+    {"gun": "musketmod:musket_with_bayonet", "weight": 2},
+    {"gun": "musketmod:musket_with_scope", "weight": 2},
+    {"gun": "musketmod:blunderbuss", "weight": 2}
+  ]
+}

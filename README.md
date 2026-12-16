@@ -1,6 +1,6 @@
 # Villager Guard Gunners
 
-This branch builds Villager Guard Gunners for Minecraft 1.21.1 and NeoForge. Guards can use guns from Timeless and Classics Zero (TaCZ), MrCrayfish’s Gun Mod (Unofficial), Vic’s Point Blank, or Point Blank: Jelly. You can also use Guard Orders and village services without a gun mod. See [NeoForge development](docs/neoforge-development.md) for build commands and verification.
+This branch builds Villager Guard Gunners for Minecraft 1.21.1 and NeoForge. Guards can use guns from Timeless and Classics Zero (TaCZ), MrCrayfish’s Gun Mod (Unofficial), Vic’s Point Blank, Point Blank: Jelly, Pillager’s Gun (Unofficial) and Musket Mod. You can also use Guard Orders and village services without a gun mod. See [NeoForge development](docs/neoforge-development.md) for build commands and verification.
 
 Guards can aim, move, fire, reload, use backup pistols, follow individual
 orders, join squads, restock from Village Armories, and protect their allies.
@@ -68,16 +68,24 @@ Install the NeoForge build and its required dependencies on the server and each 
 | --- | --- |
 | Minecraft | 1.21.1 |
 | NeoForge | 21.1.233 or newer 21.1.x |
-| Guard Villagers | 2.4.12 |
-| Timeless and Classics Zero (optional, official NeoForge) | 1.2.0 |
+| Guard Villagers | 2.4.12 or newer for Minecraft 1.21.1 |
+| Timeless and Classics Zero (optional, official NeoForge) | 1.2.0 or newer, including 1.2.0-hotfix |
 | Fzzy Config | 0.7.7+1.21+neoforge or 0.7.7+fix1+1.21+neoforge |
 | Kotlin for Forge | 5.12.0 |
 | Java | 21 |
 
-Use Framework with CGM and GeckoLib with either Point Blank variant. CGM 1.4.21 requires NeoForge 21.1.249 or newer and Framework 0.13.11 or newer. If you install TaCZ, use the official NeoForge 1.2.0 build.
+Install one Pillager’s Gun port. Version 3.2.2 requires NeoForge 21.1.249 or newer 21.1.x. Version 3.3.4 also runs on 21.1.233. Musket Mod 1.5.4 requires Cloth Config API 15 or newer.
 
-See the [1.12 NeoForge release notes](docs/releases/1.12-neoforge.md) and
+Use Framework with CGM and GeckoLib with either Point Blank variant. CGM 1.4.21 requires NeoForge 21.1.249 or newer and Framework 0.13.11 or newer.
+
+See the [1.13 NeoForge release notes](docs/releases/1.13-neoforge.md) and
 [validation status](docs/neoforge-development.md#official-tacz-migration).
+
+See [Pillager’s Gun and Musket Mod compatibility](docs/village-gun-compatibility.md)
+for tested builds, accepted items and equipment settings. To use the built-in
+[Village Militia pool](docs/natural-guard-loadouts.md#village-militia), select
+`villagerguardgunners:village_militia` for the desired difficulty.
+No extra datapack is needed.
 
 See [Quartermaster service](docs/quartermaster-service.md) for automatic
 equipment stocking and station setup.

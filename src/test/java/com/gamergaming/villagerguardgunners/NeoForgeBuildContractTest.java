@@ -29,9 +29,19 @@ final class NeoForgeBuildContractTest {
         try (var jar = new ZipFile(System.getProperty("villagerguardgunners.artifact"))) {
             String metadata = new String(jar.getInputStream(jar.getEntry("META-INF/neoforge.mods.toml")).readAllBytes(), StandardCharsets.UTF_8);
             assertFalse(metadata.contains("${"));
-            // Five required dependencies and three optional gun mods.
-            assertEquals(8, metadata.split("\\[\\[dependencies\\.villagerguardgunners]]", -1).length - 1);
+            // Five required dependencies and five optional gun mods.
+            assertEquals(10, metadata.split("\\[\\[dependencies\\.villagerguardgunners]]", -1).length - 1);
             assertTrue(metadata.contains("modId=\"pointblank\"\ntype=\"optional\""));
+            for (String id : new String[]{"pillagers_gun", "musketmod"}) {
+                assertTrue(metadata.contains("modId=\"" + id + "\"\ntype=\"optional\"\nversionRange=\"[0,)\""), id);
+                String config = "mixins.villagerguardgunners." + id.replace("_", "") + ".json";
+                assertTrue(metadata.contains("config=\"" + config + "\""), config);
+                var mixins = JsonParser.parseString(new String(jar.getInputStream(jar.getEntry(config)).readAllBytes(),
+                        StandardCharsets.UTF_8)).getAsJsonObject();
+                String prefix = mixins.get("package").getAsString().replace('.', '/') + "/";
+                for (var entry : mixins.getAsJsonArray("mixins"))
+                    assertNotNull(jar.getEntry(prefix + entry.getAsString() + ".class"), entry.toString());
+            }
             // The Point Blank mixins sit in their own optional config and both builds' adapters are packaged.
             var pointBlankMixins = JsonParser.parseString(new String(jar.getInputStream(jar.getEntry("mixins.villagerguardgunners.pointblank.json")).readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
             assertFalse(pointBlankMixins.get("required").getAsBoolean());

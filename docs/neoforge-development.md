@@ -12,9 +12,8 @@ The dependency pin is the official NeoForge 1.2.0 file, published as Beta:
 [release notes](https://www.curseforge.com/minecraft/mc-mods/timeless-and-classics-zero/files/9454361),
 [tagged source](https://github.com/MCModderAnchor/TACZ/tree/1.2.0-neoforge-1.21.1).
 The Modrinth project/version IDs are `SzzJttH8` / `O2Pfsh6w`; the published
-SHA-512 is recorded in `gradle/neoforge-mods.json`. The loader requirement is
-exactly `[1.2.0]` for this release. Other dependency pins and
-the NeoForge loader range are unchanged.
+SHA-512 is recorded in `gradle/neoforge-mods.json`. The optional runtime dependency uses `[1.2.0,)` starting with
+`1.12.1-neoforge`. This admits the official `1.2.0-hotfix` jar.
 
 The build and installed-runtime staging tasks read that pin. The release build
 and 1,047 JUnit checks pass. Packaged-JAR checks on NeoForge 21.1.233 cover
@@ -113,8 +112,8 @@ refmap and reobfuscation tasks do not apply to this build.
 `neo_version` stays at the minimum supported build for compilation;
 `neo_version_range` controls which installed loaders can run the packaged mod.
 The range `[21.1.233,21.2)` admits newer 21.1.x builds without a metadata update.
-Minecraft remains restricted to 1.21.1. Guard Villagers, TaCZ, and Kotlin retain
-their exact version requirements. Fzzy Config accepts the original 0.7.7 NeoForge
+Minecraft remains restricted to 1.21.1. The build pins Guard Villagers 2.4.12 for compilation and accepts
+`[2.4.12,)` at runtime. Kotlin requires the pinned version. Fzzy Config accepts the original 0.7.7 NeoForge
 build and its fix1 hotfix. Compilation and primary installed testing use fix1. Allowing future loader patches does not
 mean they have already been tested.
 

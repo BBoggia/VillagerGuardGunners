@@ -39,6 +39,12 @@ public class VillagerGuardGunners {
     public VillagerGuardGunners(IEventBus modEventBus) {
 
         ModConfigs.init();
+        if (net.neoforged.fml.ModList.get().isLoaded(
+                com.gamergaming.villagerguardgunners.guns.OptionalGunMods.PILLAGERS_GUN)) {
+            com.gamergaming.villagerguardgunners.compat.pillagersgun.PillagersGunCompatibility.initialize();
+            NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,
+                    com.gamergaming.villagerguardgunners.compat.pillagersgun.PillagersGunCompatibility::afterJoin);
+        }
         // Gun mods register before any guard exists; lookups follow this order.
         if (net.neoforged.fml.ModList.get().isLoaded(
                 com.gamergaming.villagerguardgunners.guns.OptionalGunMods.TACZ)) {
@@ -52,6 +58,14 @@ public class VillagerGuardGunners {
         if (net.neoforged.fml.ModList.get().isLoaded(
                 com.gamergaming.villagerguardgunners.guns.OptionalGunMods.POINT_BLANK)) {
             com.gamergaming.villagerguardgunners.compat.pointblank.PointBlankBootstrap.register();
+        }
+        if (net.neoforged.fml.ModList.get().isLoaded(
+                com.gamergaming.villagerguardgunners.guns.OptionalGunMods.PILLAGERS_GUN)) {
+            com.gamergaming.villagerguardgunners.compat.pillagersgun.PillagersGunItems.register();
+        }
+        if (net.neoforged.fml.ModList.get().isLoaded(
+                com.gamergaming.villagerguardgunners.guns.OptionalGunMods.MUSKET_MOD)) {
+            com.gamergaming.villagerguardgunners.compat.musketmod.MusketModBootstrap.register();
         }
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent event) -> {
             if (event.getEntity() instanceof tallestegg.guardvillagers.common.entities.Guard guard)

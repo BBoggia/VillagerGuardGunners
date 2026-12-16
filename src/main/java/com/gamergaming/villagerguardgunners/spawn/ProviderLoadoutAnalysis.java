@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import tallestegg.guardvillagers.common.entities.Guard;
 
 /**
- * Builds a loaded gun and a full stack of its ammo through a provider's
+ * Builds a loaded gun and matching reserve supplies through a provider's
  * general-purpose methods. Used by every gun mod that needs nothing more
  * specific; a provider may replace it with its own analysis.
  */
@@ -50,29 +50,35 @@ public final class ProviderLoadoutAnalysis {
         }
 
         ItemStack ammo;
-        int fullStack;
+        int supplyCount;
         try {
-            fullStack = provider.createAmmo(ammoId, 1).map(ItemStack::getMaxStackSize).orElse(0);
-            if (fullStack <= 0) {
+            int limit = provider.createAmmo(ammoId, 1).map(ItemStack::getMaxStackSize).orElse(0);
+            supplyCount = provider.usesWholeRefills() ? Math.min(2, limit) : limit;
+            if (supplyCount <= 0) {
                 return failed(CompatibilityStatus.AMMO_STACK_INVALID, gunId, ammoId, 0);
             }
-            ammo = provider.createAmmo(ammoId, fullStack).orElse(ItemStack.EMPTY);
+            ammo = provider.createAmmo(ammoId, supplyCount).orElse(ItemStack.EMPTY);
         } catch (RuntimeException exception) {
             return failed(CompatibilityStatus.AMMO_BUILD_FAILED, gunId, ammoId, 0);
         }
-        if (ammo.isEmpty() || ammo.getCount() != fullStack) {
-            return failed(CompatibilityStatus.AMMO_STACK_INVALID, gunId, ammoId, fullStack);
+        if (ammo.isEmpty() || ammo.getCount() != supplyCount) {
+            return failed(CompatibilityStatus.AMMO_STACK_INVALID, gunId, ammoId, supplyCount);
         }
 
         AmmoCompatibility.Assessment compatibility = AmmoCompatibility.assess(gun, ammo);
         if (compatibility.compatibility() == AmmoCompatibility.Compatibility.UNKNOWN) {
-            return failed(CompatibilityStatus.AMMO_COMPATIBILITY_UNREADABLE, gunId, ammoId, fullStack);
+            return failed(CompatibilityStatus.AMMO_COMPATIBILITY_UNREADABLE, gunId, ammoId, supplyCount);
         }
-        if (!compatibility.isCompatible()
-                || compatibility.kind() != AmmoCompatibility.AmmoKind.LOOSE
-                || compatibility.infinite()
-                || compatibility.units() != fullStack) {
-            return failed(CompatibilityStatus.AMMO_INCOMPATIBLE, gunId, ammoId, fullStack);
+        int unitsPerItem = 1;
+        if (provider.usesWholeRefills()) {
+            var summary = provider.captureAmmo(gun, null);
+            unitsPerItem = summary.isReady() ? summary.magazineCapacity() : 0;
+            if (unitsPerItem < 1 || summary.loadedAmmo() != unitsPerItem) {
+                return failed(CompatibilityStatus.GUN_DATA_UNREADABLE, gunId, ammoId, supplyCount);
+            }
+        }
+        if (!validSupply(compatibility, provider.usesWholeRefills(), supplyCount, unitsPerItem)) {
+            return failed(CompatibilityStatus.AMMO_INCOMPATIBLE, gunId, ammoId, supplyCount);
         }
 
         ExplosionState explosionState = ExplosionState.NOT_EVALUATED;
@@ -85,15 +91,22 @@ public final class ProviderLoadoutAnalysis {
             }
             if (explosive.isEmpty()) {
                 return new Analysis(CompatibilityStatus.EXPLOSIVE_STATE_UNREADABLE, gunId, null, ammoId,
-                        fullStack, ExplosionState.UNREADABLE, 0.0F, ItemStack.EMPTY, ItemStack.EMPTY);
+                        supplyCount, ExplosionState.UNREADABLE, 0.0F, ItemStack.EMPTY, ItemStack.EMPTY);
             }
             explosionState = explosive.get() ? ExplosionState.EXPLOSIVE : ExplosionState.NON_EXPLOSIVE;
             if (explosive.get() && explosivePolicy == ExplosivePolicy.REJECT) {
                 return new Analysis(CompatibilityStatus.EXPLOSIVE_DISALLOWED, gunId, null, ammoId,
-                        fullStack, explosionState, 0.0F, ItemStack.EMPTY, ItemStack.EMPTY);
+                        supplyCount, explosionState, 0.0F, ItemStack.EMPTY, ItemStack.EMPTY);
             }
         }
-        return Analysis.compatible(gunId, descriptor.type(), ammoId, fullStack, explosionState, 0.0F, gun, ammo);
+        return Analysis.compatible(gunId, descriptor.type(), ammoId, supplyCount, explosionState, 0.0F, gun, ammo);
+    }
+
+    static boolean validSupply(AmmoCompatibility.Assessment supply, boolean whole, int count, int unitsPerItem) {
+        var expected = whole ? AmmoCompatibility.AmmoKind.BOX : AmmoCompatibility.AmmoKind.LOOSE;
+        return supply.isCompatible() && !supply.infinite() && supply.kind() == expected
+                && count > 0 && unitsPerItem > 0 && (whole || unitsPerItem == 1)
+                && supply.units() == (long) count * unitsPerItem;
     }
 
     private static Analysis failed(CompatibilityStatus status, ResourceLocation gunId,

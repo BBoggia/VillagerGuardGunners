@@ -1,5 +1,7 @@
 package com.gamergaming.villagerguardgunners.api;
 
+import com.gamergaming.villagerguardgunners.spawn.PendingGuardEquipment;
+
 import javax.annotation.Nullable;
 
 import com.gamergaming.villagerguardgunners.spawn.NaturalGuardLoadoutCandidate;
@@ -20,6 +22,10 @@ public interface GuardNaturalLoadoutAccess {
      */
     @Nullable
     NaturalGuardSpawnSource villagerGuardGunners$claimNaturalLoadoutSpawnSource();
+
+    boolean villagerGuardGunners$hasPendingNaturalLoadout();
+
+    PendingGuardEquipment villagerGuardGunners$pendingEquipment();
 
     boolean villagerGuardGunners$hasNaturalLoadoutSelectionAttempted();
 

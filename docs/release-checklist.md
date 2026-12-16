@@ -9,7 +9,8 @@ the relevant manual rows pass against the exact files being distributed.
 The Forge candidate records below apply to Minecraft 1.20.1. For Minecraft
 1.21.1, use [the upload process](curseforge-upload.md#neoforge-preparation) and
 retain installed-JAR evidence as described in [NeoForge development](neoforge-development.md).
-The NeoForge release gates are:
+Read `mod_version` and `mod_release_type` from this branch’s `gradle.properties`.
+Check optional mods against the [compatibility guide](village-gun-compatibility.md#neoforge-1211).
 
 - Treat official TaCZ 1.2.0 as a new dependency baseline. Previous results using
   the unofficial port do not validate this migration. Check saved equipment and
@@ -29,19 +30,20 @@ The NeoForge release gates are:
 
 ## Forge candidate identity
 
-- Version: read `mod_version` in `gradle.properties`. The current candidate is `1.9`.
+- Version: read `mod_version` in `gradle.properties`. Use the Forge branch and its matching release notes.
 - Minecraft: `1.20.1`
 - Forge: `47.4.10` minimum; compatible 47.x releases
-- Guard Villagers: `1.20.1-1.6.19`
-- TaCZ runtime requirement: `1.1.8` or newer for Minecraft `1.20.1` (`[1.1.8,)`).
+- Guard Villagers: 1.6.19 or newer for Minecraft 1.20.1
+- Check [Pillager’s Gun and Musket Mod compatibility](village-gun-compatibility.md#forge-1201). If you combine Pillager’s Gun 4.0.1 with TaCZ, use TaCZ 1.2.0 or newer.
+- Optional TaCZ version without Pillager’s Gun: `1.1.8` or newer for Minecraft `1.20.1` (`[1.1.8,)`).
   The compile dependency remains pinned by `tacz_version`; the loader range is
   defined separately by `tacz_version_range` in `gradle.properties`.
-- Fzzy Config: `0.7.6+1.20.1`
+- Fzzy Config: 0.7.6 or newer 0.7.x for Forge
 - Kotlin for Forge: `4.12.0`
 - Automated baseline gun pack: TaCZ Default Gun Pack bundled with TaCZ
   `1.1.8-hotfix`. Record additional tested pack versions with candidate evidence.
 - Candidate JAR SHA-256: use the checksum shipped with the candidate being tested.
-  Earlier release and development hashes do not identify the current 1.9 build.
+  Earlier release and development hashes do not identify the current build.
 
 ## Full update from 1.8
 
@@ -68,7 +70,7 @@ results do not certify changed code merely because its version was unchanged.
 Use the checksum in the prepared candidate bundle's `SHA256SUMS.txt` to identify
 its exact files. Earlier development reports do not certify changed artifacts.
 The checked rows below are historical preparation results and apply only to
-their recorded artifact, not automatically to the current 1.9 JAR.
+the files identified by their original checksums.
 Current preparation results are recorded with the candidate review evidence;
 manual, multiplayer, upgrade, performance, and remote CI checks still require
 matching evidence before public release.

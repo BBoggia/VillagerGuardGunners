@@ -1,5 +1,8 @@
 package com.gamergaming.villagerguardgunners.spawn;
 
+import com.gamergaming.villagerguardgunners.compat.pillagersgun.PillagersGunItems;
+
+import com.gamergaming.villagerguardgunners.guns.GuardOwnership;
 import com.gamergaming.villagerguardgunners.ammunition.GuardInfiniteAmmo;
 import com.gamergaming.villagerguardgunners.ammunition.GuardAmmoTransactions;
 import com.gamergaming.villagerguardgunners.api.GuardAmmoAccess;
@@ -37,6 +40,11 @@ public final class NaturalGuardLoadoutIssuance {
             return Result.failed(IssuanceStatus.INVALID_REQUEST);
         }
 
+        if (!GuardOwnership.equipment(guard, true).managed()) {
+            return Result.failed(IssuanceStatus.EXTERNAL_CONTROL);
+        }
+        ItemStack original = guard.getMainHandItem();
+        ItemStack snapshot = original.copy();
         final Preparation preparation;
         try {
             preparation = prepare(guard, candidate, allowExplosiveWeapons);
@@ -47,7 +55,7 @@ public final class NaturalGuardLoadoutIssuance {
             return Result.failed(preparation.failure());
         }
         try {
-            return commit(guard, preparation);
+            return commit(guard, preparation, original, snapshot);
         } catch (RuntimeException exception) {
             return Result.failed(IssuanceStatus.TRANSACTION_FAILED);
         }
@@ -95,6 +103,8 @@ public final class NaturalGuardLoadoutIssuance {
 
         final NaturalGuardLoadoutProvenance provenance;
         try {
+            PillagersGunItems.markIssued(primaryGun);
+            PillagersGunItems.markIssued(sidearmGun);
             provenance = NaturalGuardLoadoutProvenance.issued(
                     candidate.poolId(),
                     candidate.gunId(),
@@ -154,7 +164,15 @@ public final class NaturalGuardLoadoutIssuance {
         };
     }
 
-    private static Result commit(Guard guard, Preparation preparation) {
+    private static boolean ownsLoadout(Guard guard, Preparation preparation) {
+        return GuardOwnership.equipment(guard, true).managed()
+                && GuardOwnership.canSupply(guard)
+                && GuardOwnership.supplies(guard, preparation.primaryGun()).managed()
+                && GuardOwnership.supplies(guard, preparation.sidearmGun()).managed();
+    }
+
+    private static Result commit(Guard guard, Preparation preparation,
+            ItemStack original, ItemStack mainHandBefore) {
         final GuardAmmoHandler ammoHandler;
         final AmmoSnapshot ammoBefore;
         final GuardNaturalLoadoutAccess naturalAccess;
@@ -181,7 +199,10 @@ public final class NaturalGuardLoadoutIssuance {
             return Result.failed(planningFailure);
         }
 
-        ItemStack mainHandBefore = guard.getMainHandItem().copy();
+        if (original != guard.getMainHandItem() || !stacksMatch(mainHandBefore, original)) {
+            return Result.failed(IssuanceStatus.HAND_CHANGED);
+        }
+        if (!ownsLoadout(guard, preparation)) return Result.failed(IssuanceStatus.EXTERNAL_CONTROL);
         boolean sidearmConfigured = false;
         boolean mainHandMutationAttempted = false;
         ItemStack sidearmGun = preparation.sidearmGun();
@@ -222,7 +243,8 @@ public final class NaturalGuardLoadoutIssuance {
                 sidearmConfigured = true;
             }
 
-            if (!stacksMatch(mainHandBefore, guard.getMainHandItem())) {
+            if (!ownsLoadout(guard, preparation) || original != guard.getMainHandItem()
+                    || !stacksMatch(mainHandBefore, guard.getMainHandItem())) {
                 return rollback(
                         guard, mainHandBefore, ammoHandler, ammoBefore,
                         sidearmConfigured, sidearmGun, naturalAccess,
@@ -358,6 +380,8 @@ public final class NaturalGuardLoadoutIssuance {
 
     public enum IssuanceStatus {
         ISSUED,
+        HAND_CHANGED,
+        EXTERNAL_CONTROL,
         INVALID_REQUEST,
         GUN_DEFINITION_UNAVAILABLE,
         GUN_DATA_UNREADABLE,

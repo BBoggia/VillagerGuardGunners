@@ -12,6 +12,7 @@ public final class QaEntry {
     public QaEntry() {
         String suite = System.getProperty("vgg.qa.suite", "core");
         switch (suite) {
+            case "village_guns" -> { /* Client-only checks use the event subscriber. */ }
             case "cgm" -> new CgmGunAcceptance();
             case "pointblank", "jelly", "pointblank_no_tacz" -> new PointBlankGunAcceptance();
             default -> TaczSuites.start();

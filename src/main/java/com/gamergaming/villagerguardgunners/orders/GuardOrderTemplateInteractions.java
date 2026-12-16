@@ -1,5 +1,7 @@
 package com.gamergaming.villagerguardgunners.orders;
 
+import com.gamergaming.villagerguardgunners.guns.GuardOwnership;
+
 import com.gamergaming.villagerguardgunners.inventory.ItemCustomData;
 import com.gamergaming.villagerguardgunners.init.ModItems;
 import com.gamergaming.villagerguardgunners.orders.GuardOrderTemplate.DecodeStatus;
@@ -64,7 +66,10 @@ public final class GuardOrderTemplateInteractions {
                         overwrite)
                 : GuardOrderTemplateService.apply(player, guard, ledgerHand);
 
-        player.displayClientMessage(message(result, guard), true);
+        boolean applied = result.status() == OperationStatus.APPLIED || result.status() == OperationStatus.ALREADY_MATCHES;
+        player.displayClientMessage(applied && !GuardOwnership.canControl(guard)
+                ? Component.translatable("message.villagerguardgunners.orders_ledger.limited", guard.getDisplayName())
+                : message(result, guard), true);
         guard.playSound(sound(result.status()), 0.45F, pitch(result.status()));
         return InteractionResult.CONSUME;
     }

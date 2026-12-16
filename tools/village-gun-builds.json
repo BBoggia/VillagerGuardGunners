@@ -1,0 +1,23 @@
+[
+  {
+    "modId": "pillagers_gun",
+    "version": "3.2.2",
+    "filename": "pillagers_gun-3.2.2-neoforge-1.21.1.jar",
+    "source": "https://www.curseforge.com/minecraft/mc-mods/pillagers-gun-unofficial-port/files/8799636",
+    "sha256": "d728a950ecea724dd3732a550de02173db9b8fd62a29309d1a5e98421616093e"
+  },
+  {
+    "modId": "pillagers_gun",
+    "version": "3.3.4",
+    "filename": "pillagers_gun-3.3.4.jar",
+    "source": "https://modrinth.com/version/PP4WIKdr",
+    "sha256": "4e11282c7fb60d4eb2421074101a718da2e422e73ceb27e71ab30782da2775a5"
+  },
+  {
+    "modId": "musketmod",
+    "version": "1.5.4",
+    "filename": "musketmod-1.21.1-neoforge-1.5.4.jar",
+    "source": "https://modrinth.com/mod/musket-mod/version/hro6S6DK",
+    "sha256": "93caf8783b88f1dfd9b3cb38e4838d2984a09aad0aa64a62b43ff37999652800"
+  }
+]

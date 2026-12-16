@@ -32,6 +32,25 @@ Crafting remains useful: ammo trades sell smaller quantities than the normal TaC
 crafting batches, and equipment purchases are limited. There are no diamond armor
 or enchanted equipment offers.
 
+## Additional supplies
+
+The following offers require the corresponding gun mod. Each refill supplies
+one full reload for its matching Pillager’s Gun item. A disabled item type
+does not receive a refill offer. Quartermasters do not sell Pillager’s Gun
+weapons, including through custom definitions.
+
+| Level | Supply | Emeralds |
+| --- | --- | ---: |
+| Apprentice | 16 Musket Mod cartridges | 4 |
+| Apprentice | 1 pistol refill | 4 |
+| Journeyman | 1 shotgun refill | 5 |
+| Expert | 1 assault rifle refill | 6 |
+| Expert | 1 sniper rifle refill | 6 |
+
+With gun sales enabled, Musket Mod also adds an unloaded pistol at Expert
+for 32 emeralds and an unloaded musket at Master for 48 emeralds. Each has
+one use per restock.
+
 ## Server configuration
 
 The Fzzy Config file `config/villagerguardgunners/guard_gunners.toml` contains:
@@ -80,10 +99,10 @@ resource ID identifies that offer. For example:
 All fields in this example are required. `enabled` is optional and defaults to
 `true`. Inputs contain one or two stacks. Supported stack types are:
 
-- `item`: a registered item ID with no custom NBT. TaCZ gun and ammo items require
+- `item`: a registered item ID with no custom NBT. Gun and ammo items require
   their typed forms below.
-- `ammo`: a native TaCZ ammo ID, producing loose ammo.
-- `gun`: a native TaCZ gun ID, output only. Count must be one. Guns are unloaded,
+- `ammo`: a supported ammo ID, producing loose ammo or whole refill items.
+- `gun`: a supported, tradable gun ID, output only. Count must be one. Guns are unloaded,
   with no attachments or custom NBT supplied by the trade definition.
 
 Limits are 128 files, 16 enabled definitions per level, levels 1–5, stack counts

@@ -1,5 +1,6 @@
 package com.gamergaming.villagerguardgunners.sidearm;
 
+import com.gamergaming.villagerguardgunners.guns.GuardOwnership;
 import com.gamergaming.villagerguardgunners.guns.GunProviders;
 import java.util.Objects;
 import java.util.UUID;
@@ -32,7 +33,7 @@ public final class GuardSidearmTransactions {
             ItemStack sidearm) {
         Objects.requireNonNull(guard, "guard");
         Objects.requireNonNull(sidearm, "sidearm");
-        if (!canMutate(guard, true) || !isSingleGun(sidearm)) {
+        if (!canMutate(guard, true) || !isSingleGun(sidearm) || !GuardOwnership.supplies(guard, sidearm).managed()) {
             return NaturalSidearmResult.failed(NaturalSidearmStatus.INVALID_REQUEST);
         }
 
@@ -170,7 +171,7 @@ public final class GuardSidearmTransactions {
         }
         ItemStack primaryBefore = mainHand.copy();
         ItemStack sidearmBefore = storageBefore.sidearm();
-        if (!isSingleGun(sidearmBefore)
+        if (!GuardOwnership.supplies(guard, sidearmBefore).managed() || !isSingleGun(sidearmBefore)
                 || !storageBefore.stowedPrimary().isEmpty()
                 || !storageBefore.matches(storage)
                 || !stacksMatch(primaryBefore, guard.getMainHandItem())) {
@@ -227,8 +228,10 @@ public final class GuardSidearmTransactions {
         if (before == SidearmState.RECOVERY_REQUIRED) {
             return SidearmTransitionResult.recoveryRequired(before);
         }
+        // Returning the authenticated pair undoes an earlier swap. A change in the
+        // supply owner must not strand the primary or allow a new activation.
         if (before != SidearmState.SIDEARM_ACTIVE
-                || !canMutate(guard, nativeSwapSafe)
+                || !canRestore(guard, nativeSwapSafe)
                 || !isSingleGun(mainHand)) {
             return SidearmTransitionResult.rolledBack(before);
         }
@@ -274,8 +277,11 @@ public final class GuardSidearmTransactions {
     }
 
     private static boolean canMutate(Guard guard, boolean nativeSwapSafe) {
-        return nativeSwapSafe
-                && guard.isAlive()
+        return GuardOwnership.canSupply(guard) && canRestore(guard, nativeSwapSafe);
+    }
+
+    private static boolean canRestore(Guard guard, boolean nativeSwapSafe) {
+        return nativeSwapSafe && guard.isAlive()
                 && !com.gamergaming.villagerguardgunners.medical.GuardLifeRuntime.blocked(guard)
                 && !guard.isRemoved()
                 && !guard.level().isClientSide

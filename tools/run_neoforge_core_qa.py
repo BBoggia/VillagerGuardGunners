@@ -23,16 +23,24 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--java-home', type=Path, default=Path(os.environ.get('JAVA_HOME', '/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home')))
 parser.add_argument('--accept-eula', action='store_true')
 parser.add_argument('--fresh', action='store_true', help='Delete only this runner’s previous test world and expected record')
-parser.add_argument('--suite', choices=('core', 'behavior', 'workflow', 'worldgen', 'cgm', 'pointblank', 'jelly', 'pointblank_no_tacz'), default='core',
+parser.add_argument('--suite', choices=('core', 'behavior', 'workflow', 'worldgen', 'cgm', 'pointblank', 'jelly', 'pointblank_no_tacz', 'village_guns'), default='core',
                     help='cgm, pointblank, and jelly each add one optional gun mod; pointblank_no_tacz also leaves TaCZ out; build first with ./gradlew stageOptionalGunQaMods')
 parser.add_argument('--start-case', help='Debug a behavior-suite suffix; the report marks this as a partial run')
 parser.add_argument('--worldgen-scenario', choices=('builtin', 'universal', 'providers', 'providers-baseline'), default='builtin')
 parser.add_argument('--neo-version', help='Test another 21.1.x loader in a separate installation without changing the build pin')
+parser.add_argument('--jar', type=Path, action='append', help='Installed jar for the village_guns suite')
+parser.add_argument('--libraries', type=Path)
+parser.add_argument('--output', type=Path)
 args = parser.parse_args()
 if args.start_case and args.suite != 'behavior':
     parser.error('--start-case requires --suite behavior')
 if args.neo_version and not re.fullmatch(r'21\.1\.\d+', args.neo_version):
     parser.error('--neo-version must name a Minecraft 1.21.1 NeoForge build (21.1.x)')
+if args.suite == 'village_guns':
+    import village_gun_qa
+    if not (args.accept_eula and args.jar and args.libraries and args.output and args.neo_version):
+        parser.error('village_guns needs --accept-eula, --neo-version, --libraries, --output and --jar for each mod')
+    raise SystemExit(village_gun_qa.run(args.output, args.java_home / 'bin/java', args.libraries, args.jar, args.neo_version))
 runtime = ROOT / 'build/neoforge/installed-core-qa'
 results_root = ROOT / 'build/neoforge/core-qa/results'
 optional_guns = args.suite in ('cgm', 'pointblank', 'jelly', 'pointblank_no_tacz')

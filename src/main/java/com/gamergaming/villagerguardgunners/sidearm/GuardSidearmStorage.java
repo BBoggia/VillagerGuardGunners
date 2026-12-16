@@ -242,7 +242,7 @@ public final class GuardSidearmStorage extends ItemStackHandler {
                 !getStackInSlot(STOWED_PRIMARY_SLOT).isEmpty(),
                 !mainHand.isEmpty());
         if (structuralState == SidearmState.SIDEARM_ACTIVE
-                && (!isSingleGun(mainHand)
+                && (!isSingleGun(mainHand) || !isSingleGun(getStackInSlot(STOWED_PRIMARY_SLOT))
                         || (activeSidearmToken != null
                                 && !hasActiveToken(mainHand, activeSidearmToken)))) {
             return SidearmState.RECOVERY_REQUIRED;

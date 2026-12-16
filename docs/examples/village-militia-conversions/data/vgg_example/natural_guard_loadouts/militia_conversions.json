@@ -1,0 +1,15 @@
+{
+  "format": 2,
+  "entries": [
+    {
+      "gun": "musketmod:musket",
+      "weight": 3,
+      "conditions": { "spawn_sources": ["conversion"] }
+    },
+    {
+      "gun": "musketmod:pistol",
+      "weight": 1,
+      "conditions": { "spawn_sources": ["conversion"] }
+    }
+  ]
+}

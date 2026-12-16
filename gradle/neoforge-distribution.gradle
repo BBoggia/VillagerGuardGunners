@@ -7,7 +7,7 @@ tasks.register(taskName, Sync) {
     def releaseNote = layout.projectDirectory.file("docs/releases/${mod_version}.md")
     def releaseType = channel == 'alpha' ? 'Alpha' : mod_release_type
     inputs.properties([version: mod_version, minecraft: minecraft_version, neoForge: neo_version,
-                       neoForgeRange: neo_version_range, tacz: tacz_version, releaseType: releaseType])
+                       neoForgeRange: neo_version_range, taczRange: tacz_version_range, releaseType: releaseType])
     from(tasks.named('jar').flatMap { it.archiveFile })
     from(releaseNote) { rename { 'CHANGELOG.md' } }
     from('docs/curseforge-description.md')
@@ -35,7 +35,7 @@ Loader: NeoForge ${neo_version_range} (built against ${neo_version})
 Java: 21
 Required on: Client and server
 Required dependencies: Guard Villagers, Fzzy Config, Kotlin for Forge
-Optional gun mods: Timeless and Classics Zero (official NeoForge ${tacz_version}), MrCrayfish’s Gun Mod (Unofficial), Vic’s Point Blank, Point Blank: Jelly
+Optional gun mods: Timeless and Classics Zero (official NeoForge ${tacz_version_range}), MrCrayfish’s Gun Mod (Unofficial), Vic’s Point Blank or Point Blank: Jelly, Pillager’s Gun (Unofficial Port), Musket Mod
 Project description: curseforge-description.md
 File change notes: CHANGELOG.md
 Upload the gameplay JAR as the mod file. The optional ZIP belongs on the companion datapack project.

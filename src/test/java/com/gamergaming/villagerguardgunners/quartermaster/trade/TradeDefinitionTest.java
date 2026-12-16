@@ -59,7 +59,7 @@ class TradeDefinitionTest {
                 assertTrue(d.enabled());assertEquals(1,d.inputs().size());assertEquals("minecraft:emerald",d.inputs().get(0).id().toString());
                 assertNotEquals("minecraft:emerald",d.output().id().toString());
                 String mod=d.output().id().getNamespace();
-                if(mod.equals("cgm")||mod.equals("pointblank")) {
+                if(java.util.Set.of("cgm","pointblank","musketmod","pillagers_gun").contains(mod)) {
                     assertNotEquals(TradeDefinition.Kind.ITEM,d.output().type(),"Guns and ammo must be declared as such");
                     (d.output().type()==TradeDefinition.Kind.GUN?optionalGuns:optionalAmmo).merge(mod,1,Integer::sum);
                     continue;
@@ -68,9 +68,9 @@ class TradeDefinitionTest {
             }
         }
         assertEquals(2,guns);for(int level=1;level<=5;level++)assertEquals(2,levels[level]);
-        // Each optional gun mod sells the same two kinds of gun as TaCZ, plus ammo for what guards are issued.
-        assertEquals(java.util.Map.of("cgm",2,"pointblank",2),optionalGuns);
-        assertEquals(java.util.Map.of("cgm",3,"pointblank",4),optionalAmmo);
+        // Pillager’s Gun supplies are available without offering its mob equipment.
+        assertEquals(java.util.Map.of("cgm",2,"pointblank",2,"musketmod",2),optionalGuns);
+        assertEquals(java.util.Map.of("cgm",3,"pointblank",4,"musketmod",1,"pillagers_gun",4),optionalAmmo);
     }
     @Test void distributedExampleUsesSupportedFormatAndBoundedTwoInputAmmoTrade() throws Exception {
         var root=Path.of("examples/quartermaster-trades");

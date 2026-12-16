@@ -1,0 +1,11 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "compatibilityLevel": "JAVA_21",
+  "package": "com.gamergaming.villagerguardgunners.compat.pillagersgun.mixin",
+  "plugin": "com.gamergaming.villagerguardgunners.compat.pillagersgun.PillagersGunMixinPlugin",
+  "mixins": [
+    "GuardJoinMixin",
+    "GuardCrossbowGoalMixin"
+  ]
+}

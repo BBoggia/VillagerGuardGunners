@@ -32,6 +32,33 @@ class ServiceNeedsTest {
             return new GuardInput(id,inv,rules,manual,missing,readable,replace,ammo,doses,meds,medical,returnable,caps,allowed,false,infinite);
         }
     }
+    @Test void refillTargetsCountWholeItemsAndRetainExistingStock() {
+        var variants = new HashMap<>(facts());
+        var gun = new Variant("rifle", "gun", "pack:rifle", "pack:ammo", Kind.GUN, true, true, 8);
+        variants.put("rifle", gun);
+        assertEquals(0, gun.reserveItems(0));
+        assertEquals(8, gun.reserveItems(64));
+        assertEquals(9, gun.reserveItems(65));
+        assertEquals(268435456, gun.reserveItems(Integer.MAX_VALUE));
+        var guard = new Builder();
+        guard.inv.set(6, new Stack("ammo", 2));
+        var result = ServiceNeeds.evaluate(new Input(variants, List.of(supply("ammo", 16, 0)),
+                List.of(), List.of(guard.build()), compatibility()));
+        assertEquals(6, ammo(result, 0).requested());
+        assertEquals(6, result.guards().get(0).transfers().get(0).amount());
+    }
+
+    @Test void refillRequestCannotDisplaceIncompatibleFullSlots() {
+        var guard = new Builder();
+        for (int slot=6; slot<9; slot++) guard.inv.set(slot, new Stack("otherAmmo", 64));
+        var variants = new HashMap<>(facts());
+        variants.put("rifle", new Variant("rifle", "gun", "pack:rifle", "pack:ammo", Kind.GUN, true, true, 8));
+        var result = ServiceNeeds.evaluate(new Input(variants, List.of(supply("ammo", 8, 0)),
+                List.of(), List.of(guard.build()), compatibility()));
+        assertTrue(ammo(result, 0).reasons().contains(Reason.DESTINATION_FULL));
+        assertTrue(result.guards().get(0).transfers().isEmpty());
+    }
+
     private static Map<String,Set<String>> compatibility() {
         return Map.of("rifle",Set.of("ammo","tagged"),"pistol",Set.of("ammo","tagged"),"otherGun",Set.of("otherAmmo"));
     }
@@ -40,6 +67,16 @@ class ServiceNeedsTest {
         return ServiceNeeds.evaluate(new Input(facts(),stock,returns,List.of(guards),compatibility()));
     }
     private static Row ammo(Result r, int guard) {return r.guards().get(guard).rows().stream().filter(x->x.category().equals("ammo")&&x.slot()==6).findFirst().orElseThrow();}
+    @Test void excludedSidearmCannotBlockMedicineOrConsumeAnotherGuardsStock() {
+        var a=new Builder();a.inv.set(0,Stack.empty());a.inv.set(1,new Stack("pistol",1));
+        a.infinite=Set.of("pistol");a.medical=true;a.meds=Set.of("bandage");
+        var b=new Builder();b.id=B;
+        var result=evaluate(List.of(supply("ammo",64,0),supply("bandage",16,1)),List.of(),a.build(),b.build());
+        assertEquals(List.of("bandage"),result.guards().get(0).transfers().stream().map(Transfer::variant).toList());
+        assertEquals(64,ammo(result,1).available());
+        a.inv.set(0,new Stack("rifle",1));
+        assertEquals(64,ammo(evaluate(List.of(supply("ammo",64,0)),List.of(),a.build()),0).available());
+    }
     @Test void creativeReserveSuppressesOnlyCoveredWeapon() {
         var g=new Builder();g.inv.set(1,new Stack("otherGun",1));g.inv.set(6,new Stack("box",1));g.infinite=Set.of("rifle");
         var r=evaluate(List.of(supply("ammo",64,0),supply("otherAmmo",64,1)),List.of(),g.build());

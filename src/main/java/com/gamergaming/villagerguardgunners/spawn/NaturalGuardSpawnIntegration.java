@@ -1,5 +1,9 @@
 package com.gamergaming.villagerguardgunners.spawn;
 
+import com.gamergaming.villagerguardgunners.compat.pillagersgun.PillagersGunCompatibility;
+
+import com.gamergaming.villagerguardgunners.guns.GuardActionPolicy;
+import com.gamergaming.villagerguardgunners.guns.GuardOwnership;
 import java.util.ArrayList;
 import java.util.Objects;
 import java.util.UUID;
@@ -25,6 +29,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -72,7 +77,7 @@ public final class NaturalGuardSpawnIntegration {
         // spawned guards, however, are still empty-handed here and receive
         // their sword/crossbow during the first Guard#aiStep. Leave their marker
         // unclaimed until the precise post-equipment hook below.
-        if (!guard.getMainHandItem().isEmpty()) {
+        if (!guard.getMainHandItem().isEmpty() || PendingGuardEquipment.of(guard).ready()) {
             queueSelection(level, guard);
         }
     }
@@ -109,12 +114,18 @@ public final class NaturalGuardSpawnIntegration {
         // retryable when the guard next joins a live server level. Duplicate
         // readiness callbacks are harmless because the first live task claims
         // the source and assignment atomically and later tasks observe no work.
+        GuardNaturalLoadoutAccess access = (GuardNaturalLoadoutAccess) guard;
+        if (postIdentity == null && access.villagerGuardGunners$hasNaturalLoadoutSelectionAttempted()) return;
+        if (postIdentity == null && !access.villagerGuardGunners$hasPendingNaturalLoadout()) return;
+        ItemStack original = guard.getMainHandItem();
+        ItemStack snapshot = PendingGuardEquipment.of(guard).capture(original);
         level.getServer().tell(new TickTask(
                 level.getServer().getTickCount(),
-                () -> selectQueuedAfterJoin(level, guard)));
+                () -> selectQueuedAfterJoin(level, guard, original, snapshot)));
     }
 
-    private static void selectQueuedAfterJoin(ServerLevel level, Guard guard) {
+    private static void selectQueuedAfterJoin(ServerLevel level, Guard guard,
+            ItemStack original, ItemStack snapshot) {
         if (!isLiveIn(level, guard)
                 || GuardPostAssignmentAccess.hasUnreadableAssignment(guard)) {
             return;
@@ -125,12 +136,24 @@ public final class NaturalGuardSpawnIntegration {
         }
 
         GuardNaturalLoadoutAccess access = (GuardNaturalLoadoutAccess) guard;
+        try {
+            selectReadyGuard(level, guard, original, snapshot, postIdentity, access);
+        } finally {
+            if (!access.villagerGuardGunners$hasPendingNaturalLoadout()) {
+                PendingGuardEquipment.of(guard).reset();
+                PillagersGunCompatibility.settled(guard);
+            }
+        }
+    }
+
+    private static void selectReadyGuard(ServerLevel level, Guard guard, ItemStack original,
+            ItemStack snapshot, GuardPostIdentity postIdentity, GuardNaturalLoadoutAccess access) {
         if (postIdentity != null) {
             GuardPostAssignment assignment = GuardPostAssignmentAccess.claim(guard);
             NaturalGuardSpawnSource source =
                     access.villagerGuardGunners$claimNaturalLoadoutSpawnSource();
             if (assignment != null && source == NaturalGuardSpawnSource.STRUCTURE) {
-                selectPostAfterJoin(level, guard, postIdentity, assignment);
+                selectPostAfterJoin(level, guard, postIdentity, assignment, original, snapshot);
             }
             // Generated-post guards never fall through to the generic
             // difficulty pool. Missing or malformed assignment data therefore
@@ -140,7 +163,7 @@ public final class NaturalGuardSpawnIntegration {
 
         NaturalGuardSpawnSource source =
                 access.villagerGuardGunners$claimNaturalLoadoutSpawnSource();
-        if (source != null) {
+        if (source != null && mayIssue(guard, original, snapshot)) {
             selectAfterJoin(level, guard, source);
         }
     }
@@ -149,13 +172,15 @@ public final class NaturalGuardSpawnIntegration {
             ServerLevel level,
             Guard guard,
             GuardPostIdentity identity,
-            GuardPostAssignment assignment) {
+            GuardPostAssignment assignment,
+            ItemStack original,
+            ItemStack snapshot) {
         if (!isLiveIn(level, guard)) {
             return;
         }
 
         try {
-            completePostAfterJoin(level, guard, identity, assignment);
+            completePostAfterJoin(level, guard, identity, assignment, original, snapshot);
         } finally {
             VillageWatchtowerGuardPlacement.finalizePosition(level, guard, identity);
         }
@@ -165,7 +190,9 @@ public final class NaturalGuardSpawnIntegration {
             ServerLevel level,
             Guard guard,
             GuardPostIdentity identity,
-            GuardPostAssignment assignment) {
+            GuardPostAssignment assignment,
+            ItemStack original,
+            ItemStack snapshot) {
 
         UUID squadId = GuardPostSquads.squadId(identity.postId());
         GuardPostSquads.ensureRegistered(
@@ -190,6 +217,8 @@ public final class NaturalGuardSpawnIntegration {
 
         VillagerGuardGunnersConfig config = ModConfigs.GUARD_GUNNERS;
         NaturalGuardSpawnRules rules = config.naturalLoadouts.spawnRules();
+        // Claim the post and assign its role and squad even when another mod owns equipment.
+        if (!mayIssue(guard, original, snapshot)) return;
         NaturalGuardDifficulty difficultyKey = assignment.generationDifficulty();
         NaturalGuardDifficultySettings configured =
                 config.naturalLoadouts.settingsFor(difficultyKey);
@@ -341,6 +370,19 @@ public final class NaturalGuardSpawnIntegration {
                     source);
             issueSelected(guard, access, candidate, rules.allowExplosiveWeapons());
         }
+    }
+
+    private static boolean mayIssue(Guard guard, ItemStack original, ItemStack snapshot) {
+        ItemStack held = guard.getMainHandItem();
+        var pending = PendingGuardEquipment.of(guard);
+        var decision = GuardOwnership.finishEquipment(guard, held == original
+                && pending.matches(held, snapshot, PillagersGunCompatibility.build()));
+        if (decision.managed()) return true;
+        ((GuardNaturalLoadoutAccess) guard).villagerGuardGunners$setNaturalLoadoutIssuanceStatus(
+                decision == GuardActionPolicy.Decision.HAND_CHANGED
+                        ? NaturalGuardLoadoutIssuance.IssuanceStatus.HAND_CHANGED
+                        : NaturalGuardLoadoutIssuance.IssuanceStatus.EXTERNAL_CONTROL);
+        return false;
     }
 
     private static boolean isLiveIn(ServerLevel level, Guard guard) {

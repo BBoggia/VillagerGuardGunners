@@ -1,5 +1,6 @@
 package com.gamergaming.villagerguardgunners.quartermaster.service;
 
+import com.gamergaming.villagerguardgunners.guns.GuardOwnership;
 import com.gamergaming.villagerguardgunners.guns.GunProviders;
 import com.gamergaming.villagerguardgunners.api.*;
 import com.gamergaming.villagerguardgunners.sidearm.GuardSidearmEquipmentService;
@@ -31,6 +32,8 @@ public final class ServiceEquipment {
     public static boolean valid(Guard guard, int slot, ItemStack stack) {
         if (stack.isEmpty()) return false;
         try {
+            if ((slot < 2 || (slot >= 6 && slot < 9)) && !GuardOwnership.canSupply(guard)) return false;
+            if (slot < 2 && !GuardOwnership.supplies(guard, stack).managed()) return false;
             if (slot == 0) return stack.getCount() == 1 && GunProviders.find(stack).flatMap(provider -> provider.describe(stack)).isPresent();
             if (slot == 1) return stack.getCount() == 1 && SidearmRuntimeAssessment.assessEligibility(guard, stack).eligible();
             if (slot < 6) return stack.getCount() == 1 && stack.canEquip(EQUIPMENT[slot], guard);

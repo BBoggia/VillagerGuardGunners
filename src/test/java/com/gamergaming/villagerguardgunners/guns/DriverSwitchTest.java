@@ -28,7 +28,7 @@ final class DriverSwitchTest {
     }
 
     @Test
-    void unclaimedStackDeactivatesButRetainsTheCurrentDriver() {
+    void yieldStopsOnceAndKeepsTheOldDriverForInspectionOnly() {
         Fixture fixture = new Fixture();
         DriverSwitch drivers = fixture.newSwitch();
         drivers.select(Optional.of(fixture.second));
@@ -36,7 +36,11 @@ final class DriverSwitchTest {
 
         WeaponDriver selected = drivers.select(Optional.empty());
 
-        assertSame(fixture.driver("second"), selected);
+        assertSame(fixture.idle, selected);
+        assertSame(fixture.idle, drivers.current());
+        assertSame(fixture.idle, drivers.select(Optional.empty()));
+        assertSame(fixture.driver("second"), drivers.driver("second").orElseThrow());
+        assertSame(fixture.driver("second"), drivers.select(Optional.of(fixture.second)));
         assertEquals(List.of("deactivate:second"), fixture.events);
     }
 
@@ -95,7 +99,7 @@ final class DriverSwitchTest {
     void providerThatCreatesNoDriverIsRejected() {
         FakeProvider provider = new FakeProvider("first");
 
-        assertThrows(NullPointerException.class, () -> new DriverSwitch(provider, ignored -> null));
+        assertThrows(NullPointerException.class, () -> new DriverSwitch(provider, ignored -> null, new Fixture().idle));
     }
 
     @Test
@@ -112,6 +116,7 @@ final class DriverSwitchTest {
         final FakeProvider second = new FakeProvider("second");
         final List<String> events = new ArrayList<>();
         final Map<String, WeaponDriver> created = new HashMap<>();
+        final WeaponDriver idle = recordingDriver("idle");
         boolean failCreation;
 
         DriverSwitch newSwitch() {
@@ -124,7 +129,7 @@ final class DriverSwitchTest {
                 created.put(provider.id(), driver);
                 return driver;
             };
-            return new DriverSwitch(first, factory);
+            return new DriverSwitch(first, factory, idle);
         }
 
         WeaponDriver driver(String providerId) {

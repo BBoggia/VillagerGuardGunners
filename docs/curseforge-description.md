@@ -1,57 +1,47 @@
 # Villager Guard Gunners
 
-> **New in the 1.12 beta** — Guards can now use guns from [MrCrayfish's Gun Mod \[Unofficial\]](https://www.curseforge.com/minecraft/mc-mods/mrcrayfishs-gun-mod-unofficial), [Vic's Point Blank](https://www.curseforge.com/minecraft/mc-mods/vics-point-blank), and [PointBlank: Jelly](https://www.curseforge.com/minecraft/mc-mods/pointblank-jelly) on Forge 1.20.1 and NeoForge 1.21.1. TaCZ is optional in the beta. If you use Point Blank, choose one of the two variants.
+> **Pillager’s Gun and Musket Mod support** is built in. You can use either mod or both without a datapack.
 
-Villager Guard Gunners is an add-on for **Guard Villagers** that lets guards use guns from **Timeless and Classics Zero (TaCZ)** and other supported gun mods. It adds configurable combat behavior, squad commands, patrol routes, ammo resupply, Quartermaster services, and medical care.
-
-Equip guards through their inventory, give them compatible ammo, and adjust their orders. Village Armories and Quartermasters provide supplies, while medic guards can treat injured allies. Optional generation settings and a companion datapack add defense buildings to newly generated villages.
-
-**Available for Minecraft 1.20.1 with Forge and for Minecraft 1.21.1 with NeoForge.** Choose the file and dependencies for your Minecraft version. If you use TaCZ, choose the official file for your Minecraft version and loader.
+Villager Guard Gunners is an add-on for **Guard Villagers** on **Forge 1.20.1** and **NeoForge 1.21.1**. Equip guards with guns and ammo, set patrol routes and organize squads. Guards can restock at Village Armories and get help from medics. Guard Orders and village services work without a gun mod.
 
 I started developing this mod because powerful mobs in my modpack were wiping out villages. I wanted to give the guards a way to defend them without making the guards too powerful.
 
 ## Features
 
-*   **Guns and combat.** Guards can use pistols, SMGs, rifles, shotguns, sniper rifles, machine guns, and supported launchers. With either Point Blank variant, guards use guns that hit their target directly and hold fire with launchers. They aim, fire, reload, and adjust their movement to their weapon. Guards avoid firing through protected allies and can withdraw when injured, overwhelmed, or unable to use their gun. Their explosions preserve blocks by default.
-*   **Configurable accuracy.** Adjust aim error and the point guards aim at. Optional settings let you reduce accuracy against players separately from accuracy against mobs.
-*   **Ammo and backup sidearms.** Each guard has three dedicated ammo slots for loose ammo and ammo boxes. Equip a backup pistol for situations where the primary gun is empty or unsafe to use. Guards can collect nearby dropped ammo and share spare loose ammo with other guards.
-*   **Guard Orders and squads.** Set rules of engagement, tactics, movement, firing range, and explosive permission. Copy behavior with an Orders Ledger, or use a Squad Command Ledger to organize squads, create patrol routes, and issue Rally, Defend, Hold, Focus Target, Fall Back, and Resume Orders commands.
-*   **Village Armories.** Store ammo in craftable Armories that guards can visit when supplies run low. Armories support hoppers, pipes, comparators, and access restrictions for squads.
-*   **Quartermasters.** Let an adult unemployed villager claim a stocked Quartermaster station. Enrolled guards can restock or maintain a selected equipment loadout during work hours. Review shortages, deliveries, and guard service settings through the overview, or manage several guards together. Quartermasters also sell supplies through villager trades. Gun sales are optional and start disabled. Deposit purchases into storage for guards to use them.
-*   **Medical care.** Supply a guard's medical pouch and enable Medic Duty to treat injured allies. Medical Retreat lets wounded guards seek help. With downed guards enabled, casualties can be stabilized and revived. Optional cot care and transport let supplied medics carry casualties to Recovery Cots.
-*   **Village defense.** Optional initial staffing scales guard counts with village size. Automatic patrols cover village areas and resume after combat. Standalone Village Watchtowers and optional village buildings provide guard positions and supplies. Initial staffing and building garrisons do not replace killed guards.
-*   **Natural gun loadouts.** Newly spawned guards can receive guns and matching ammo based on difficulty, including Peaceful. Server settings and datapacks control the available loadouts, spawn sources, chances, and nearby automatic-gunner limits. Guard counts and gun loadouts have separate settings.
+* **Guns and combat.** Guards aim, reload, avoid firing through protected allies and withdraw when they need help or ammo. You can adjust accuracy against players and mobs separately. Guard explosions preserve blocks by default.
+* **Ammo and backup sidearms.** Each guard has three ammo slots and can carry a backup pistol, pick up dropped ammo and share spare supplies.
+* **Guard Orders and squads.** Set engagement rules, tactics, movement, firing range and explosive permissions. Copy behavior with an Orders Ledger. Use a Squad Command Ledger to organize squads, set patrol routes and issue commands.
+* **Village Armories.** Stock ammo for nearby guards. Armories support hoppers, pipes, comparators and squad restrictions.
+* **Quartermasters.** Let an unemployed adult villager claim a stocked station. Enrolled guards can restock or maintain a loadout during work hours. Check shortages and manage guards through the overview. Quartermasters sell supplies, including refill items and cartridges. Gun sales start disabled.
+* **Medical care.** Stock medical pouches and enable Medic Duty or Medical Retreat. With the optional casualty settings, medics can stabilize and revive downed guards or carry them to Recovery Cots.
+* **Village defense.** Scale initial staffing with village size and enable automatic patrols. Village Watchtowers and garrisons provide additional positions. Initial staffing and garrisons do not replace killed guards.
+* **Natural gun loadouts.** Newly spawned guards can receive guns and matching ammo based on difficulty, including Peaceful. Server settings and datapacks control the available loadouts, spawn sources, chances and nearby limits.
 
 ## Getting Started
 
-1.  Install Villager Guard Gunners, Guard Villagers, Fzzy Config, and Kotlin for Forge on both client and server. Install your chosen gun mods and their dependencies on both sides. Earlier releases also require TaCZ.
-2.  Create a guard through normal Guard Villagers gameplay.
-3.  Open its inventory, equip a supported gun in its main hand, and add compatible ammo.
-4.  Adjust Guard Orders, add a sidearm, or assign the guard to a squad.
-5.  For automatic supplies, stock a Village Armory or opt the guard into Restock or Loadout service at a staffed Quartermaster station.
+1. Install Villager Guard Gunners and the required mods below on the server and each client. Install the same optional gun mods and their dependencies on both sides.
+2. Create a guard through Guard Villagers. Open its inventory, put a supported gun in its main hand and add matching ammo.
+3. Adjust Guard Orders, add a sidearm or assign a squad. For automatic supplies, stock a Village Armory or enroll the guard at a staffed Quartermaster station.
 
-Use Fzzy Config to change settings. The guard inventory shows ammo, combat, medical, and equipment-service status.
+## Equipping New Guards
+
+The regular Easy, Normal and Hard loadouts can use Pillager’s Gun and Musket Mod when none of the original choices are available. To equip new guards with Musket Mod guns, select `villagerguardgunners:village_militia` for the difficulty you play.
+
+When Pillager’s Gun also equips guards, **Automatic** respects its equipment chance, including zero. To use your own loadout pools, spawn chances and nearby cap, choose **Villager Guard Gunners** under **Compatibility → Pillager’s Gun** in Fzzy Config and restart the server. **External Control** means Pillager’s Gun handles combat and supplies. Hold Fire still applies to supported actions. Movement can differ from Guard Orders.
 
 ## Optional Village Buildings Datapack
 
 The [companion Village Buildings datapack](https://www.curseforge.com/minecraft/data-packs/villager-guard-gunners-village-buildings) includes **Barracks, Village Armories, Sentry Posts, Village Watchtowers, and Training Yards** in one universal ZIP.
 
-It includes designs for vanilla villages and selected regions from **ChoiceTheorem's Overhauled Village (CTOV), Moog's Missing Villages, Tidal Towns, and Sky Villages**. Integrations for village mods you do not have remain inactive. Choose the Forge or NeoForge download for your Minecraft version.
+The pack supports vanilla villages and selected regions from ChoiceTheorem’s Overhauled Village, Moog’s Missing Villages, Tidal Towns and Sky Villages. Missing village mods are skipped.
 
-Place the ZIP in the world's `datapacks` folder, enable **Village Defense Building generation** in Fzzy Config, and restart the world or server. Explore newly generated villages to find the buildings. `/reload` alone is not enough, and existing villages are not rebuilt. On servers, joining players do not need a local copy of the datapack.
-
-The companion pack expands the base mod’s smaller built-in buildings. Large structures need space, and occasional awkward terrain placement is possible.
+Place the ZIP for your Minecraft version in the world’s `datapacks` folder, enable Village Defense Building generation in Fzzy Config and restart. Explore new villages to find the buildings. Existing villages stay unchanged. Only the server needs the pack.
 
 ## Infinite Ammo
 
-Both versions have four options under **Ammo Quality of Life → Infinite Ammo**:
+In Fzzy Config, open **Ammo Quality of Life → Infinite Ammo**. Choose **Off** for normal ammo use, or give managed guards unlimited reserves with or without reloading. Both virtual modes leave carried ammo untouched.
 
-*   **Off (default):** normal ammo use.
-*   **Infinite Ammo with Reloading:** all guards have unlimited reserves and keep normal reload delays.
-*   **Infinite Ammo without Reloading:** all guards keep their magazines supplied. Firing delays, action cycling, heat, and friendly-fire checks still apply.
-*   **Infinite Ammo with Creative Ammo Box:** new TaCZ loadouts include a compatible creative ammo box. You can give a box to an existing TaCZ guard manually. Guards with MrCrayfish’s or Point Blank guns receive ordinary matching ammo.
-
-Virtual modes leave carried supplies untouched. Changing the setting does not remove boxes already issued. Boxes can be removed and transferred like other TaCZ items. This setting does not change the chance of a guard spawning with a gun.
+**Infinite Ammo with Creative Ammo Box** gives new TaCZ loadouts compatible creative boxes. Give boxes to existing guards manually. Other gun mods use regular supplies. Changing this setting leaves existing boxes and spawn chances unchanged.
 
 ## Requirements
 
@@ -59,16 +49,19 @@ Virtual modes leave carried supplies untouched. Changing the setting does not re
 | ---------------- | ---------------------------------------- | ----------------------------------------------- |
 | Loader           | Forge 47.4.10 or newer 47.x              | NeoForge 21.1.233 or newer 21.1.x               |
 | Java             | 17                                       | 21                                              |
-| Guard Villagers  | 1.20.1-1.6.19                            | 2.4.12                                          |
-| TaCZ (optional in the beta) | Official Forge release, 1.1.8 or newer for 1.20.1 | Official NeoForge release, 1.2.0 |
+| Guard Villagers | 1.6.19 or newer for Minecraft 1.20.1 | 2.4.12 or newer for Minecraft 1.21.1 |
+| TaCZ (optional) | Official Forge release, 1.1.8 or newer for 1.20.1 | Official NeoForge release, 1.2.0 or newer, including hotfixes. |
 | Fzzy Config      | 0.7.6 or newer 0.7.x for 1.20.1                | 0.7.7+1.21+neoforge or 0.7.7+fix1+1.21+neoforge |
 | Kotlin for Forge | 4.12.0 (tested)                          | 5.12.0                                          |
 
-Use the listed Guard Villagers and Kotlin for Forge versions on NeoForge. Either listed NeoForge build of Fzzy Config is supported.
+Gun mods are optional. Back up your world before removing one, since Minecraft can discard its items.
 
-*   **TaCZ.** Use the [official TaCZ project](https://www.curseforge.com/minecraft/mc-mods/timeless-and-classics-zero) for both loaders. On NeoForge, replace the unofficial port with the official 1.2.0 file. Older custom gun packs can need conversion. TaCZ provides `/tacz convert universal` to generate Minecraft 1.21.1 overlays. Keep a world backup when changing dependencies.
-*   **MrCrayfish's Gun Mod \[Unofficial\].** Install Framework alongside it. On Minecraft 1.21.1, version 1.4.21 of the gun mod requires NeoForge 21.1.249 or newer and Framework 0.13.11 or newer.
-*   **Point Blank.** Install GeckoLib and either Vic's Point Blank or PointBlank: Jelly. Vic's Point Blank 2.2.0 and PointBlank: Jelly 2.1.0 were tested on both loaders.
+*   **[Timeless and Classics Zero (TaCZ)](https://www.curseforge.com/minecraft/mc-mods/timeless-and-classics-zero).** Use the official release for your loader. On NeoForge, older packs can need `/tacz convert universal` to generate 1.21.1 overlays.
+
+*   **Pillager’s Gun.** Use the pistol, shotgun, assault rifle or sniper rifle with its matching refill. [Forge 4.0.1](https://www.curseforge.com/minecraft/mc-mods/pillagers-gun) requires TaCZ 1.2.0 or newer if you install both. Choose one [NeoForge port](https://www.curseforge.com/minecraft/mc-mods/pillagers-gun-unofficial-port). Version 3.2.2 requires NeoForge 21.1.249 or newer. Version 3.3.4 leaves guard equipment to Villager Guard Gunners.
+*   **[Musket Mod](https://modrinth.com/mod/musket-mod).** Use version 1.5.4 with Cloth Config API. The pistol, musket, scoped musket, bayonet musket and blunderbuss all use cartridges.
+*   **[MrCrayfish’s Gun Mod (Unofficial)](https://www.curseforge.com/minecraft/mc-mods/mrcrayfishs-gun-mod-unofficial).** Install Framework alongside it. On Minecraft 1.21.1, version 1.4.21 of the gun mod requires NeoForge 21.1.249 or newer and Framework 0.13.11 or newer.
+*   **Point Blank.** Install GeckoLib and either [Vic’s Point Blank](https://www.curseforge.com/minecraft/mc-mods/vics-point-blank) or [Point Blank: Jelly](https://www.curseforge.com/minecraft/mc-mods/pointblank-jelly). Guards use hitscan guns and hold fire with projectile and explosive weapons.
 
 ## Servers, Modpacks, and Support
 

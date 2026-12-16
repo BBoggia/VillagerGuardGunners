@@ -11,7 +11,7 @@ Open a guard's inventory to choose its equipment policy:
 | Policy | Behavior |
 | --- | --- |
 | Manual, the default | No Quartermaster trips or equipment changes |
-| Restock current | Add loose ammo for the current primary and configured sidearm; top up medical supplies already present in the pouch |
+| Restock current | Add loose ammo or whole refills for the current primary and configured sidearm; top up medical supplies already present in the pouch |
 | Maintain loadout | Fill equipment slots and replenish supplies accepted by the selected profile |
 
 Selecting a behavior role alone never opts a guard into service. When first
@@ -108,6 +108,14 @@ details. Unauthorized, missing, duplicate, and out-of-range requests count as
 unavailable within the first 64 requests. Requests beyond that limit are truncated,
 not inspected. No offline inventory or chunk loading is used.
 
+Musket Mod cartridges count individually. For Pillager’s Gun, the reserve target
+is measured in rounds and rounded up to whole refill items. For example, a
+64-round target for an eight-round pistol requests eight items. If the guard
+already has two, the station supplies up to six. A guard sharing supplies
+can give one complete refill when the donor keeps its configured reserve.
+Neither virtual ammo mode consumes the physical supply. Creative Ammo Box
+issues boxes only to eligible TaCZ loadouts.
+
 Stock rows identify the item, gun or ammo ID where readable, category, physical
 count, and reserved count. Finite ammo boxes are a separate category and do not count toward loose-ammo
 reserve targets. A compatible creative ammo box satisfies the covered weapon’s
@@ -170,8 +178,8 @@ station owner or an operator can change settings.
 **Link Armories** selects up to four nearby loaded Village Armories within
 16 blocks. **Clear links** removes them. Links use their saved block positions;
 a replacement Armory at the same position is eligible under its current squad
-lock. Links grant no bypass of those locks. Linked Armories supply loose ammo;
-guns, armor, and medical supplies come from the station's stock. Existing
+lock. Linked Armories enforce those locks and supply loose ammo and whole refills.
+Guns, armor, and medical supplies come from the station stock. Existing
 Village Armory resupply still handles ammo boxes independently.
 
 A guard searches for loaded stations within 48 blocks. Stock remains available
@@ -198,7 +206,7 @@ The built-in `villagerguardgunners:rifleman` profile is an example:
 }
 ```
 
-Primary and sidearm IDs identify TaCZ guns. Armor and medical IDs identify
+Primary and sidearm IDs identify guns from supported mods. Armor and medical IDs identify
 Minecraft items. A `#namespace:tag` selector uses a Minecraft **item tag**, even
 in a gun list; it is not a TaCZ gun-pack tag. Roles require exact role IDs.
 Unknown or unavailable selectors match no valid stock. Item eligibility is

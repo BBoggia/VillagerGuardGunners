@@ -10,6 +10,15 @@ import org.junit.jupiter.api.Test;
 
 final class GuardAmmoSharingTest {
     @Test
+    void wholeRefillRequiresEnoughShareableRoundsForAnEntireItem() {
+        assertTrue(GuardAmmoSharing.canShareRefill(8, 8L, 8L));
+        assertTrue(GuardAmmoSharing.canShareRefill(8, Long.MAX_VALUE, 8L));
+        assertFalse(GuardAmmoSharing.canShareRefill(8, 7L, 8L));
+        assertFalse(GuardAmmoSharing.canShareRefill(7, 8L, 8L));
+        assertFalse(GuardAmmoSharing.canShareRefill(8, 8L, 0L));
+    }
+
+    @Test
     void oneMagazineRequestAlwaysHasAUsablePositiveBound() {
         assertAll(
                 () -> assertEquals(1, GuardAmmoSharing.requestedItems(0)),

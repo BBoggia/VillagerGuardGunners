@@ -1,5 +1,6 @@
 package com.gamergaming.villagerguardgunners.ammunition;
 
+import com.gamergaming.villagerguardgunners.guns.GuardOwnership;
 import tallestegg.guardvillagers.common.entities.Guard;
 import com.gamergaming.villagerguardgunners.guns.FeedKind;
 import com.gamergaming.villagerguardgunners.guns.GunProviders;
@@ -29,7 +30,9 @@ public final class GuardAmmoSummary {
 
     public static Snapshot captureForGuard(Guard guard,
             ItemStack stack, @Nullable IItemHandler handler) {
-        return withVirtualReserve(guard, capture(stack, handler));
+        Snapshot value = capture(stack, handler);
+        return guard != null && GuardOwnership.supplies(guard, stack).managed()
+                ? withVirtualReserve(guard, value) : value;
     }
 
     /** Replaces a ready weapon's reserve with the configured unlimited guard reserve. */

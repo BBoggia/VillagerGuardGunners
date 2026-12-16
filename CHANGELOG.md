@@ -6,6 +6,40 @@ in local development notes.
 
 ## Unreleased
 
+## 1.13-neoforge - 2026-12-16
+
+### Added
+
+- Guards can use the pistol, shotgun, assault rifle and sniper rifle from Pillager’s Gun (Unofficial Port) 3.2.2 or 3.3.4, with a separate refill item for each.
+- Guards can use all five Musket Mod 1.5.4 guns and carry cartridges. The built-in Village Militia pool gives new guards a mix of Musket Mod equipment.
+- Village Armories, emergency sharing and Quartermaster services accept the new supplies. Quartermasters can sell refills and cartridges. Optional gun sales include an unloaded musket and pistol.
+
+### Changed
+
+- The bundled Easy, Normal and Hard pools can equip new guards from these mods when none of their original entries are available. Existing choices keep their weights.
+- Guards do not drop the gun from an automatic Pillager’s Gun loadout. Refills and player replacements follow the usual drop settings.
+
+### Fixed
+
+- Reloading the world no longer restores spent ammo for TaCZ, MrCrayfish’s Gun Mod, Vic’s Point Blank or Point Blank Jelly.
+- Turning off **Combat and Village AI** lets Pillager’s Gun handle its own guns on versions with guard support.
+
+### Compatibility
+
+- Adding Pillager’s Gun 3.2.2 to an existing world keeps saved guards’ equipment. New guards receive their equipment after Guard Villagers finishes its normal loadout.
+- Guards skip a second automatic loadout when Pillager’s Gun controls their equipment. Watchtower and garrison assignments still apply.
+- Added a Pillager’s Gun preference under Compatibility. Use `/vgg inspect` to see which mod controls a guard’s equipment, combat and ammo. Villager Guard Gunners steps aside when it cannot take exclusive control.
+- Pillager’s Gun 3.2.2 requires NeoForge 21.1.249 or newer. Version 3.3.4 leaves guard loadouts to Villager Guard Gunners.
+
+## 1.12.2-neoforge - 2026-12-15
+
+- Fixed an issue with Guard Villagers 2.4.13 that could leave later villages without guards when they reused the same structure template.
+- Guard Villagers 2.4.13 and newer versions for Minecraft 1.21.1 now pass the dependency check. You can keep using Guard Villagers 2.4.12.
+
+## 1.12.1-neoforge - 2026-11-24
+
+- Fixed a NeoForge startup dependency check that rejected the official TaCZ 1.2.0-hotfix. If you use TaCZ, you can now install version 1.2.0 or newer for Minecraft 1.21.1. TaCZ remains optional.
+
 ## 1.12-neoforge - 2026-11-21
 
 - Added support for MrCrayfish’s Gun Mod (Unofficial), Vic’s Point Blank, and Point Blank: Jelly. TaCZ is optional. Guard Orders, squads, patrols, and village services work without a gun mod.

@@ -139,10 +139,12 @@ public final class ServiceAssessment {
                 rules.add(new ServiceNeeds.Rule(!selectors.isEmpty(),matches));
             }
             List<String> medicineIds=profile==null?inventory.subList(9,12).stream().filter(s->!s.isEmpty()).map(s->BuiltInRegistries.ITEM.getKey(s.getItem()).toString()).distinct().toList():profile.medical();
-            Set<String> medicines=new HashSet<>(),returnable=new HashSet<>(),infiniteWeapons=new HashSet<>(); Map<String,List<Integer>> capacities=new HashMap<>();
+            Set<String> medicines=new HashSet<>(),returnable=new HashSet<>(),reserveExempt=new HashSet<>(); Map<String,List<Integer>> capacities=new HashMap<>();
             for(var entry:catalog.stacks.entrySet()) {
                 String key=entry.getKey(); ItemStack stack=entry.getValue(); var fact=catalog.facts.get(key);
-                if(read && fact.kind()==ServiceNeeds.Kind.GUN && ServiceAmmoDemand.hasCreativeReserve(stack,inventory)) infiniteWeapons.add(key);
+                if (read && fact.kind()==ServiceNeeds.Kind.GUN && fact.definitionKnown()
+                        && (catalog.infinite.contains(key)
+                        || !ServiceAmmoDemand.needsPhysicalReserve(guard, stack, inventory))) reserveExempt.add(key);
                 if(fact.kind()==ServiceNeeds.Kind.MEDICAL && matches(stack,medicineIds,false)) medicines.add(key);
                 if(read && stack.getCount()==1 && !EnchantmentHelper.has(stack, net.minecraft.world.item.enchantment.EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE)
                         && station.inventory().isItemValid(27,stack.copy()))returnable.add(key);
@@ -162,7 +164,7 @@ public final class ServiceAssessment {
             inputs.add(new ServiceNeeds.GuardInput(guard.getUUID(),inventory.stream().map(catalog::stack).toList(),rules,
                     wanted.policy()==GuardServiceState.Policy.MANUAL,wanted.policy()==GuardServiceState.Policy.PROFILE&&profile==null,read,
                     wanted.replaceExisting(),GuardInfiniteAmmo.virtualReserve(guard) ? 0 : profile==null?64:profile.ammoReserve(),profile==null?16:profile.medicalReserve(),medicines,
-                    !medicineIds.isEmpty(),returnable,capacities,allowed,denied,infiniteWeapons));
+                    !medicineIds.isEmpty(),returnable,capacities,allowed,denied,reserveExempt));
         }
         Map<String,Set<String>> compatibleAmmo=new HashMap<>();
         for(var gun:catalog.facts.values()) if(gun.kind()==ServiceNeeds.Kind.GUN && gun.definitionKnown() && gun.physicalReserve()) {
@@ -192,6 +194,8 @@ public final class ServiceAssessment {
         try{return EquipmentProfile.matches(stack.copy(),selectors,gun);}catch(RuntimeException unavailable){return false;}
     }
     private static final class Catalog {
+        // Read intrinsic reserves once per distinct stack, independent of each guard's own inventory.
+        final Set<String> infinite = new HashSet<>();
         final Map<String,ItemStack> stacks=new LinkedHashMap<>(); final Map<String,ServiceNeeds.Variant> facts=new LinkedHashMap<>();
         ServiceNeeds.Stack stack(ItemStack live) {
             if(live.isEmpty())return ServiceNeeds.Stack.empty();
@@ -199,7 +203,7 @@ public final class ServiceAssessment {
             for(var entry:stacks.entrySet())if(ItemStack.isSameItemSameComponents(entry.getValue(),copy))return new ServiceNeeds.Stack(entry.getKey(),count);
             String key="v"+stacks.size(); stacks.put(key,copy);
             String item=BuiltInRegistries.ITEM.getKey(copy.getItem()).toString(), gun=null,ammo=null;
-            var kind=ServiceNeeds.Kind.OTHER; boolean known=true, physicalReserve=true;
+            var kind=ServiceNeeds.Kind.OTHER; boolean known=true, physicalReserve=true; int unitsPerItem=1;
             try {
                 var gunProvider=GunProviders.find(copy).orElse(null); var ammoProvider=gunProvider!=null?null:GunProviders.findAmmoOwner(copy).orElse(null);
                 if(gunProvider!=null) {
@@ -209,14 +213,16 @@ public final class ServiceAssessment {
                     if(known&&definition.ammoId()!=null)ammo=definition.ammoId().toString();
                     if(known) {
                         var reserve=gunProvider.captureAmmo(copy.copy(),null);
-                        known=reserve.isReady(); physicalReserve=reserve.reserveSource()==GuardAmmoSummary.ReserveSource.PHYSICAL;
+                        if (reserve.infiniteReserve()) infinite.add(key);
+                        if (gunProvider.usesWholeRefills()) unitsPerItem=reserve.magazineCapacity();
+                        known=reserve.isReady() && unitsPerItem>0; physicalReserve=reserve.reserveSource()==GuardAmmoSummary.ReserveSource.PHYSICAL;
                     }
-                } else if(ammoProvider!=null&&!ammoProvider.isLooseAmmo(copy)) kind=ServiceNeeds.Kind.AMMO_BOX;
+                } else if(ammoProvider!=null&&!ammoProvider.isLooseAmmo(copy)&&!ammoProvider.usesWholeRefills()) kind=ServiceNeeds.Kind.AMMO_BOX;
                 else if(ammoProvider!=null) {
                     kind=ServiceNeeds.Kind.LOOSE_AMMO; ammo=ammoProvider.ammoId(copy.copy()).map(Object::toString).orElse(null);
                 } else if(TreatmentProfiles.resolve(copy.copy())!=null)kind=ServiceNeeds.Kind.MEDICAL;
             } catch(RuntimeException unavailable) { known=false; }
-            facts.put(key,new ServiceNeeds.Variant(key,item,gun,ammo,kind,known,physicalReserve)); return new ServiceNeeds.Stack(key,count);
+            facts.put(key,new ServiceNeeds.Variant(key,item,gun,ammo,kind,known,physicalReserve,unitsPerItem)); return new ServiceNeeds.Stack(key,count);
         }
     }
 }

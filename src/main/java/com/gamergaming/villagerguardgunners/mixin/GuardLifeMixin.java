@@ -1,5 +1,7 @@
 package com.gamergaming.villagerguardgunners.mixin;
 
+import com.gamergaming.villagerguardgunners.compat.pillagersgun.GuardExternalGunGoal;
+
 import com.gamergaming.villagerguardgunners.api.GuardLifeAccess;
 import com.gamergaming.villagerguardgunners.medical.*;
 import net.minecraft.nbt.CompoundTag;
@@ -39,7 +41,12 @@ public abstract class GuardLifeMixin implements GuardLifeAccess, com.gamergaming
     private void vgg$deathReturned(DamageSource source, CallbackInfo ci) { GuardLifeRuntime.deathReturned((Guard)(Object)this); }
     @Inject(method = "doHurtTarget", at = @At("HEAD"), cancellable = true)
     private void vgg$noCasualtyMelee(net.minecraft.world.entity.Entity target, CallbackInfoReturnable<Boolean> cir) {
-        if (GuardLifeRuntime.blocked((Guard)(Object)this) || TransportRuntime.busy((Guard)(Object)this)) cir.setReturnValue(false);
+        Guard guard = (Guard) (Object) this;
+        if (GuardLifeRuntime.blocked(guard) || TransportRuntime.busy(guard)
+                || (target instanceof net.minecraft.world.entity.LivingEntity living
+                    && GuardExternalGunGoal.blocksFallback(guard, living))) {
+            cir.setReturnValue(false);
+        }
     }
     @Inject(method = "tick", at = @At("HEAD"))
     private void vgg$tickLife(CallbackInfo ci) { TransportRuntime.tickGuard((Guard)(Object)this); GuardLifeRuntime.tick((Guard)(Object)this); }

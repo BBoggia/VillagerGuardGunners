@@ -60,7 +60,7 @@ the manual publication checks below.
 
 ## File dependencies
 
-Set Guard Villagers, Fzzy Config, and Kotlin for Forge as required. Set Timeless and Classics Zero, MrCrayfish’s Gun Mod (Unofficial), Vic’s Point Blank, and Point Blank: Jelly as optional. These relations apply to the multi-mod builds. Earlier files keep their original requirements.
+Set Guard Villagers, Fzzy Config, and Kotlin for Forge as required. Set Timeless and Classics Zero, MrCrayfish’s Gun Mod (Unofficial), Vic’s Point Blank, Point Blank: Jelly, Pillager’s Gun (Unofficial Port) and Musket Mod as optional. These relations apply to the multi-mod builds. Earlier files keep their original requirements.
 
 ## Final review
 

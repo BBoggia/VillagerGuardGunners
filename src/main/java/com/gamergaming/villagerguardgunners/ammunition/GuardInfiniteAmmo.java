@@ -1,5 +1,6 @@
 package com.gamergaming.villagerguardgunners.ammunition;
 
+import com.gamergaming.villagerguardgunners.guns.GuardOwnership;
 import com.gamergaming.villagerguardgunners.guns.GunProviders;
 import com.gamergaming.villagerguardgunners.init.ModConfigs;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,11 +16,12 @@ public final class GuardInfiniteAmmo {
     }
 
     public static boolean virtualReserve(LivingEntity entity) {
-        return entity instanceof Guard && mode().virtualReserve();
+        return entity instanceof Guard guard && mode().virtualReserve() && GuardOwnership.canSupply(guard);
     }
 
     public static boolean withoutReloading(LivingEntity entity) {
-        return entity instanceof Guard && mode() == InfiniteAmmoMode.WITHOUT_RELOADING;
+        return entity instanceof Guard guard && mode() == InfiniteAmmoMode.WITHOUT_RELOADING
+                && GuardOwnership.canSupply(guard);
     }
 
     /** Called only during a new loadout's preparation, before its atomic commit. */

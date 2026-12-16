@@ -1,5 +1,6 @@
 package com.gamergaming.villagerguardgunners.ammunition;
 
+import com.gamergaming.villagerguardgunners.guns.GuardOwnership;
 import com.gamergaming.villagerguardgunners.api.GuardAmmoAccess;
 import com.gamergaming.villagerguardgunners.role.GuardRoleResolver;
 import com.gamergaming.villagerguardgunners.init.ModConfigs;
@@ -59,7 +60,7 @@ public final class GuardDroppedAmmoPickup {
 
         for (Guard guard : nearbyGuards) {
             double distanceSquared = guard.distanceToSqr(droppedAmmo);
-            if (GuardInfiniteAmmo.virtualReserve(guard) || distanceSquared > radiusSquared
+            if (!GuardOwnership.canSupply(guard) || GuardInfiniteAmmo.virtualReserve(guard) || distanceSquared > radiusSquared
                     || !GuardRoleResolver.effectiveOrders(guard).permitsAmmoPickup(true)
                     || (recipient != null
                     && (distanceSquared > nearestDistanceSquared
@@ -91,7 +92,7 @@ public final class GuardDroppedAmmoPickup {
             nearestDistanceSquared = distanceSquared;
         }
 
-        if (recipient == null || destination == null) {
+        if (recipient == null || destination == null || !GuardOwnership.canSupply(recipient)) {
             return PickupResult.failed(
                     transactionFailed
                             ? PickupStatus.TRANSACTION_FAILED

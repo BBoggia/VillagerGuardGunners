@@ -19,6 +19,12 @@ config="mixins.${mod_id}.tacz.json"
 [[mixins]]
 config="mixins.${mod_id}.cgm.json"
 
+[[mixins]]
+config="mixins.${mod_id}.pillagersgun.json"
+
+[[mixins]]
+config="mixins.${mod_id}.musketmod.json"
+
 # Applies only when a Point Blank build is installed.
 [[mixins]]
 config="mixins.${mod_id}.pointblank.json"
@@ -76,6 +82,20 @@ side="BOTH"
 
 [[dependencies.${mod_id}]]
 modId="pointblank"
+type="optional"
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="pillagers_gun"
+type="optional"
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="musketmod"
 type="optional"
 versionRange="[0,)"
 ordering="AFTER"

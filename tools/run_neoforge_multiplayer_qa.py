@@ -77,15 +77,17 @@ def prepare(java):
     base = json.loads(basepath.read_text())
     artifact = base['downloads']['client']
     download(artifact['url'], basepath.with_suffix('.jar'), artifact['sha1'])
-    installer = RUNTIME / 'installer.jar'
-    url = f'https://maven.neoforged.net/releases/net/neoforged/neoforge/{neover}/neoforge-{neover}-installer.jar'
-    checksum = urllib.request.urlopen(url + '.sha1', timeout=60).read().decode().split()[0]
-    download(url, installer, checksum)
     profile = RUNTIME / 'launcher_profiles.json'
     if not profile.exists():
         profile.write_text('{"profiles":{}}\n')
-    for side, ready in [('Client', RUNTIME / f'versions/neoforge-{neover}/neoforge-{neover}.json'),
-                        ('Server', RUNTIME / f'libraries/net/neoforged/neoforge/{neover}/unix_args.txt')]:
+    sides = [('Client', RUNTIME / f'versions/neoforge-{neover}/neoforge-{neover}.json'),
+             ('Server', RUNTIME / f'libraries/net/neoforged/neoforge/{neover}/unix_args.txt')]
+    installer = RUNTIME / 'installer.jar'
+    if any(not ready.exists() for _, ready in sides):
+        url = f'https://maven.neoforged.net/releases/net/neoforged/neoforge/{neover}/neoforge-{neover}-installer.jar'
+        checksum = urllib.request.urlopen(url + '.sha1', timeout=60).read().decode().split()[0]
+        download(url, installer, checksum)
+    for side, ready in sides:
         if not ready.exists():
             print('Installing published NeoForge ' + side, flush=True)
             with (RESULTS / f'install-{side.lower()}.log').open('w') as log:
@@ -302,4 +304,18 @@ if __name__ == '__main__':
     parser.add_argument('--prepare-only', action='store_true')
     parser.add_argument('--accept-eula', action='store_true')
     parser.add_argument('--fresh', action='store_true')
-    raise SystemExit(run(parser.parse_args()))
+    parser.add_argument('--suite', choices=('multiplayer', 'village_guns'), default='multiplayer')
+    parser.add_argument('--neo-version')
+    parser.add_argument('--libraries', type=Path)
+    parser.add_argument('--output', type=Path)
+    parser.add_argument('--jar', type=Path, action='append', help='Include the core QA probe for village_guns')
+    args = parser.parse_args()
+    if args.suite == 'village_guns':
+        import village_gun_qa
+        import re
+        if not (args.accept_eula and args.jar and args.libraries and args.output
+                and re.fullmatch(r'21\.1\.\d+', args.neo_version or '')):
+            parser.error('village_guns needs --accept-eula, --neo-version, --libraries, --output and --jar for each mod')
+        raise SystemExit(village_gun_qa.run(args.output, args.java_home / 'bin/java', args.libraries,
+                                          args.jar, args.neo_version, clients=True))
+    raise SystemExit(run(args))

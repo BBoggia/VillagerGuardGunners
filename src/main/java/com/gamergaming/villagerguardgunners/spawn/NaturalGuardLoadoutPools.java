@@ -107,7 +107,7 @@ public final class NaturalGuardLoadoutPools
         PublishedState state = INSTANCE.publishedState;
         if (state.unavailableGunWarnings().add(unavailable)) {
             LOGGER.warn(
-                    "Natural guard loadout pool {} selected unavailable TaCZ {} gun {}; "
+                    "Natural guard loadout pool {} selected unavailable {} gun {}; "
                             + "this guard's one-time loadout attempt was left unchanged",
                     unavailable.poolId(),
                     unavailable.role(),
@@ -122,6 +122,8 @@ public final class NaturalGuardLoadoutPools
         Objects.requireNonNull(resourceManager, "resourceManager");
         FileToIdConverter converter = FileToIdConverter.json(DIRECTORY);
         Map<ResourceLocation, JsonElement> parsed = new LinkedHashMap<>();
+        Map<ResourceLocation, JsonElement> fallbacks = new LinkedHashMap<>();
+        var alternatives = FileToIdConverter.json("natural_guard_loadout_fallbacks");
         List<NaturalGuardLoadoutReloadSnapshot.RejectedPool> rejected = new ArrayList<>();
 
         converter.listMatchingResources(resourceManager).entrySet().stream()
@@ -131,6 +133,16 @@ public final class NaturalGuardLoadoutPools
                     ResourceLocation poolId = converter.fileToId(entry.getKey());
                     try (var reader = entry.getValue().openAsReader()) {
                         JsonElement json = GsonHelper.fromJson(GSON, reader, JsonElement.class);
+                        // Never inherit a fallback from a different pack, including a lower-priority default.
+                        Resource fallback = resourceManager.getResource(alternatives.idToFile(poolId)).orElse(null);
+                        if (fallback != null && fallback.source() == entry.getValue().source()) {
+                            try (var extra = fallback.openAsReader()) {
+                                var value = GsonHelper.fromJson(GSON, extra, JsonElement.class);
+                                fallbacks.put(poolId, value == null ? JsonNull.INSTANCE : value);
+                            } catch (IOException | JsonParseException exception) {
+                                LOGGER.warn("Ignoring unreadable natural guard loadout fallback {}", poolId, exception);
+                            }
+                        }
                         JsonElement previous = parsed.put(
                                 poolId,
                                 json == null ? JsonNull.INSTANCE : json);
@@ -145,7 +157,7 @@ public final class NaturalGuardLoadoutPools
                                 safeMessage(exception)));
                     }
                 });
-        return new PreparedResources(parsed, rejected);
+        return new PreparedResources(parsed, rejected, fallbacks);
     }
 
     @Override
@@ -154,7 +166,7 @@ public final class NaturalGuardLoadoutPools
             ResourceManager resourceManager,
             ProfilerFiller profiler) {
         Objects.requireNonNull(prepared, "prepared");
-        LoadResult result = parseAll(prepared.parsed());
+        LoadResult result = parseAll(prepared.parsed(), prepared.fallbacks());
         List<NaturalGuardLoadoutReloadSnapshot.RejectedPool> rejectedPools =
                 new ArrayList<>(prepared.rejected());
         rejectedPools.addAll(result.rejected());
@@ -195,6 +207,10 @@ public final class NaturalGuardLoadoutPools
     }
 
     static LoadResult parseAll(Map<ResourceLocation, JsonElement> prepared) {
+        return parseAll(prepared, Map.of());
+    }
+
+    static LoadResult parseAll(Map<ResourceLocation, JsonElement> prepared, Map<ResourceLocation, JsonElement> fallbacks) {
         Objects.requireNonNull(prepared, "prepared");
         Map<ResourceLocation, NaturalGuardLoadoutPool> loaded = new LinkedHashMap<>();
         List<NaturalGuardLoadoutReloadSnapshot.RejectedPool> rejected = new ArrayList<>();
@@ -204,7 +220,11 @@ public final class NaturalGuardLoadoutPools
                 .forEach(entry -> {
                     ResourceLocation id = Objects.requireNonNull(entry.getKey(), "pool ID");
                     try {
-                        loaded.put(id, parsePool(id, entry.getValue()));
+                        var pool = parsePool(id, entry.getValue());
+                        // Only a valid nonempty pool filtered out by unavailable providers returns null.
+                        // Never reroll failed conditions, chance, caps, validation, or issuance.
+                        if (pool == null && fallbacks.containsKey(id)) pool = parsePool(id, fallbacks.get(id));
+                        if (pool != null) loaded.put(id, pool);
                     } catch (JsonParseException | IllegalArgumentException exception) {
                         rejected.add(new NaturalGuardLoadoutReloadSnapshot.RejectedPool(
                                 id,
@@ -214,6 +234,7 @@ public final class NaturalGuardLoadoutPools
         return new LoadResult(Map.copyOf(loaded), List.copyOf(rejected));
     }
 
+    @Nullable
     static NaturalGuardLoadoutPool parsePool(ResourceLocation id, JsonElement json) {
         return NaturalGuardLoadoutParser.parse(id, json);
     }
@@ -256,8 +277,15 @@ public final class NaturalGuardLoadoutPools
 
     record PreparedResources(
             Map<ResourceLocation, JsonElement> parsed,
-            List<NaturalGuardLoadoutReloadSnapshot.RejectedPool> rejected) {
+            List<NaturalGuardLoadoutReloadSnapshot.RejectedPool> rejected,
+            Map<ResourceLocation, JsonElement> fallbacks) {
+        PreparedResources(Map<ResourceLocation, JsonElement> parsed,
+                List<NaturalGuardLoadoutReloadSnapshot.RejectedPool> rejected) {
+            this(parsed, rejected, Map.of());
+        }
+
         PreparedResources {
+            fallbacks = Map.copyOf(fallbacks);
             parsed = Map.copyOf(Objects.requireNonNull(parsed, "parsed"));
             rejected = List.copyOf(Objects.requireNonNull(rejected, "rejected"));
         }

@@ -1,5 +1,7 @@
 package com.gamergaming.villagerguardgunners.entity;
 
+import com.gamergaming.villagerguardgunners.guns.GuardOwnership;
+
 import com.gamergaming.villagerguardgunners.guns.GunProviders;
 import com.gamergaming.villagerguardgunners.ai.GuardGunCombatGoal;
 import com.gamergaming.villagerguardgunners.ammunition.GuardAmmoMaintenance;
@@ -93,6 +95,12 @@ public class GuardGunnerContainer extends AbstractContainerMenu {
             @Override
             public int get() {
                 if (!guard.level().isClientSide) {
+                    if (!GuardOwnership.canControl(guard)) {
+                        return GuardOwnership.combat(guard, guard.getMainHandItem()).owner()
+                                == com.gamergaming.villagerguardgunners.guns.GuardActionPolicy.Owner.EXTERNAL
+                                ? GuardCombatStatus.EXTERNAL_CONTROL.networkId()
+                                : GuardCombatStatus.UNSUPPORTED_GUN.networkId();
+                    }
                     GuardCombatStatus status = statusGoal == null
                             ? GuardCombatStatus.UNKNOWN
                             : statusGoal.getPlayerFacingStatus();

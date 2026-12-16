@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "entries": [
+    {"gun": "pillagers_gun:pistol", "weight": 10},
+    {"gun": "musketmod:pistol", "weight": 6},
+    {"gun": "musketmod:musket", "weight": 4}
+  ]
+}

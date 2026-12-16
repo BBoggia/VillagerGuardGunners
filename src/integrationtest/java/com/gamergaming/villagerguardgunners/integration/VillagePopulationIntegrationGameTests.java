@@ -111,9 +111,12 @@ public final class VillagePopulationIntegrationGameTests {
             settings.managedGeneration.accept(true);
             GuardConfig.COMMON.structuresThatSpawnGuards.set(List.of("minecraft:village/common/iron_golem"));
             GuardConfig.COMMON.guardSpawnInVillage.set(6);
+            // Jigsaw pools reuse one element across starts. Each placement must still get its own guards.
+            var sharedMarker = StructurePoolElement.single("minecraft:village/common/iron_golem")
+                    .apply(StructureTemplatePool.Projection.RIGID);
             for (int cap : new int[]{2, 16}) {
                 settings.maximumGuards.accept(cap);
-                var fixture = new Generation(helper.getLevel(), 13, false, false, true);
+                var fixture = new Generation(helper.getLevel(), 13, false, false, sharedMarker);
                 var basis = VillagePopulationCodec.decode(VillagePopulationPlacement.initialize(fixture.region, fixture.start),
                         helper.getLevel().dimension().location());
                 helper.assertTrue(basis.residences() == 13 && basis.allowance() == Math.min(cap, 6),
@@ -388,9 +391,9 @@ public final class VillagePopulationIntegrationGameTests {
         StructureStart start;
         Generation(ServerLevel level, int homes, boolean unrelated) { this(level, homes, unrelated, false); }
         Generation(ServerLevel level, int homes, boolean unrelated, boolean building) {
-            this(level, homes, unrelated, building, false);
+            this(level, homes, unrelated, building, null);
         }
-        Generation(ServerLevel level, int homes, boolean unrelated, boolean building, boolean nativeMarker) {
+        Generation(ServerLevel level, int homes, boolean unrelated, boolean building, StructurePoolElement marker) {
             this.level = level;
             for (int z = center.z-3; z <= center.z+3; z++) for (int x = center.x-3; x <= center.x+3; x++) {
                 var chunk = new ProtoChunk(new ChunkPos(x,z), UpgradeData.EMPTY, level, level.registryAccess().registryOrThrow(Registries.BIOME), null);
@@ -408,9 +411,7 @@ public final class VillagePopulationIntegrationGameTests {
                 pieces.add(new PoolElementStructurePiece(level.getStructureManager(), element, pos, 0, Rotation.NONE,
                         element.getBoundingBox(level.getStructureManager(), pos, Rotation.NONE)));
             }
-            if (nativeMarker) {
-                var marker = StructurePoolElement.single("minecraft:village/common/iron_golem")
-                        .apply(StructureTemplatePool.Projection.RIGID);
+            if (marker != null) {
                 BlockPos pos = center.getWorldPosition().offset(44, 64, 2);
                 pieces.add(new PoolElementStructurePiece(level.getStructureManager(), marker, pos, 0, Rotation.NONE,
                         marker.getBoundingBox(level.getStructureManager(), pos, Rotation.NONE)));

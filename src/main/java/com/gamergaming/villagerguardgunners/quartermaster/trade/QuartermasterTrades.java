@@ -1,5 +1,7 @@
 package com.gamergaming.villagerguardgunners.quartermaster.trade;
 
+import com.gamergaming.villagerguardgunners.compat.pillagersgun.PillagersGunItems;
+
 import com.gamergaming.villagerguardgunners.init.ModConfigs;
 import com.gamergaming.villagerguardgunners.quartermaster.service.QuartermasterProfession;
 import com.mojang.logging.LogUtils;
@@ -31,6 +33,7 @@ public final class QuartermasterTrades {
     }
     public static ItemStack stack(TradeDefinition.Stack spec, net.minecraft.core.HolderLookup.Provider registries) {
         ItemStack stack;
+        if (!permitted(spec.id(), spec.type())) return ItemStack.EMPTY;
         switch(spec.type()) {
             // The gun mod that defines the ID builds the stack. Guns are sold unloaded.
             case AMMO -> stack=GunProviders.forAmmoId(spec.id()).flatMap(provider->provider.createAmmo(spec.id(),spec.count())).orElse(ItemStack.EMPTY);
@@ -51,6 +54,7 @@ public final class QuartermasterTrades {
     }
     private static MerchantOffer create(ResourceLocation id,TradeDefinition definition, net.minecraft.core.HolderLookup.Provider registries) {
         if(!definition.enabled()||!enabled(definition.output().type()==TradeDefinition.Kind.GUN))return null;
+        if (!permitted(definition.output().id(),definition.output().type())) return null;
         try {
             var a=stack(definition.inputs().get(0), registries);var b=definition.inputs().size()==2?stack(definition.inputs().get(1), registries):ItemStack.EMPTY;var output=stack(definition.output(), registries);
             if(a.isEmpty()||output.isEmpty()||definition.inputs().size()==2&&b.isEmpty()){
@@ -93,8 +97,27 @@ public final class QuartermasterTrades {
                 ||tag.size()!=3||!tag.contains("Inputs",Tag.TAG_INT)||tag.getInt("Inputs")<1||tag.getInt("Inputs")>2||!tag.contains("Version",Tag.TAG_INT)||tag.getInt("Version")!=1||!tag.contains("Id",Tag.TAG_STRING)||tag.getString("Id").length()>96)return null;
         return ResourceLocation.tryParse(tag.getString("Id"));
     }
+    private static boolean permitted(ResourceLocation id, TradeDefinition.Kind kind) {
+        // Never sell mob-only guns or special items as either a gun or a plain registry item.
+        if (OptionalGunMods.PILLAGERS_GUN.equals(id.getNamespace())) {
+            return kind == TradeDefinition.Kind.AMMO && PillagersGunItems.availableAmmo(id);
+        }
+        if (OptionalGunMods.MUSKET_MOD.equals(id.getNamespace())) {
+            return GunProviders.byId(OptionalGunMods.MUSKET_MOD).filter(provider -> switch (kind) {
+                case AMMO -> provider.knowsAmmoId(id);
+                case GUN -> provider.knowsGunId(id);
+                case ITEM -> !provider.knowsAmmoId(id) && !provider.knowsGunId(id);
+            }).isPresent();
+        }
+        return true;
+    }
+
     private static boolean nativePresent(ItemStack stack) {
         if(stack.isEmpty())return true;
+        var key=net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (OptionalGunMods.PILLAGERS_GUN.equals(key.getNamespace())) return PillagersGunItems.availableAmmo(key);
+        if (OptionalGunMods.MUSKET_MOD.equals(key.getNamespace())
+                && GunProviders.byId(OptionalGunMods.MUSKET_MOD).isEmpty()) return false;
         var gunOwner=GunProviders.find(stack);
         if(gunOwner.isPresent())return gunOwner.get().isDefined(stack);
         return GunProviders.findAmmoOwner(stack).map(provider->provider.isDefined(stack)).orElse(true);

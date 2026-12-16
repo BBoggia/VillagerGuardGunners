@@ -1,5 +1,6 @@
 package com.gamergaming.villagerguardgunners.command;
 
+import com.gamergaming.villagerguardgunners.guns.GuardOwnership;
 import java.util.Locale;
 
 import javax.annotation.Nullable;
@@ -97,7 +98,9 @@ public final class GuardGunnerCommands {
         com.gamergaming.villagerguardgunners.combat.WeaponControllerDiagnostics nativeState = snapshot.nativeState();
         // A gun from a mod this mod fires itself is operated by a managed driver, not TaCZ's controller.
         var heldGunMod = com.gamergaming.villagerguardgunners.guns.GunProviders.find(guard.getMainHandItem());
+        send(source, line("Guard control", GuardOwnership.describe(guard), ChatFormatting.GRAY));
         var managedState = heldGunMod
+                .filter(provider -> GuardOwnership.canControl(guard))
                 .flatMap(provider -> com.gamergaming.villagerguardgunners.guns.managed.ManagedDrivers.find(guard, provider.id()))
                 .map(com.gamergaming.villagerguardgunners.guns.managed.ManagedWeaponDriver::captureDiagnostics)
                 .orElse(null);

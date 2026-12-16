@@ -1,5 +1,6 @@
 package com.gamergaming.villagerguardgunners.ammunition;
 
+import com.gamergaming.villagerguardgunners.guns.GuardOwnership;
 import com.gamergaming.villagerguardgunners.api.GuardAmmoAccess;
 import com.gamergaming.villagerguardgunners.guns.GunProvider;
 import com.gamergaming.villagerguardgunners.guns.GunProviders;
@@ -42,7 +43,7 @@ public final class GuardAmmoMaintenance {
      */
     public static int ejectEmptyFiniteBoxes(Guard guard) {
         if (guard == null
-                || guard.level().isClientSide
+                || guard.level().isClientSide || !GuardOwnership.canSupply(guard)
                 || com.gamergaming.villagerguardgunners.medical.GuardLifeRuntime.blocked(guard) || !guard.isAlive()) {
             return 0;
         }

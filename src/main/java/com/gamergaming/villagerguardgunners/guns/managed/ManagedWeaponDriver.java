@@ -45,7 +45,7 @@ import tallestegg.guardvillagers.common.entities.Guard;
  * through a {@link ManagedGunBackend}, which reads the gun's numbers and
  * discharges one approved round.</p>
  *
- * <p>Loose ammo counts as one round per item. Ammo containers are not loaded.</p>
+ * <p>Providers accept either loose rounds or indivisible refills. The driver never opens containers.</p>
  */
 public final class ManagedWeaponDriver implements WeaponDriver {
     private static final GuardShotSafety.Result UNCHECKED_SHOT =
@@ -574,6 +574,7 @@ public final class ManagedWeaponDriver implements WeaponDriver {
             return ManagedWeaponCycle.Shot.FAILED;
         }
         backend.setLoaded(trackedStack, Math.max(0, backend.loaded(trackedStack) - 1));
+        backend.afterShot(guard, trackedStack);
         if (aimState.commit(aim)) {
             successfulAimRounds++;
         }
@@ -607,7 +608,7 @@ public final class ManagedWeaponDriver implements WeaponDriver {
     // Reserve
 
     private boolean hasLoadableReserve() {
-        if (GuardInfiniteAmmo.virtualReserve(guard)) {
+        if (GuardInfiniteAmmo.virtualReserve(guard) || backend.canReloadWithoutReserve(trackedStack)) {
             return true;
         }
         GuardAmmoHandler handler = GuardAmmoAccess.getAmmoHandler(guard);
@@ -624,7 +625,8 @@ public final class ManagedWeaponDriver implements WeaponDriver {
             return false;
         }
         AmmoCompatibility.Assessment assessment = provider.assessAmmo(trackedStack, candidate);
-        return assessment.isCompatible() && assessment.kind() == AmmoCompatibility.AmmoKind.LOOSE;
+        var expected = backend.fullRefillPerItem() ? AmmoCompatibility.AmmoKind.BOX : AmmoCompatibility.AmmoKind.LOOSE;
+        return assessment.isCompatible() && !assessment.infinite() && assessment.kind() == expected;
     }
 
     /** Takes rounds from the ammo slots and puts them in the magazine, or changes nothing. */
@@ -632,18 +634,20 @@ public final class ManagedWeaponDriver implements WeaponDriver {
         if (rounds <= 0) {
             return 0;
         }
-        if (GuardInfiniteAmmo.virtualReserve(guard)) {
+        if (GuardInfiniteAmmo.virtualReserve(guard) || backend.canReloadWithoutReserve(trackedStack)) {
             backend.setLoaded(trackedStack, backend.loaded(trackedStack) + rounds);
             return rounds;
         }
         GuardAmmoHandler handler = GuardAmmoAccess.getAmmoHandler(guard);
         List<ItemStack> taken = new ArrayList<>();
+        boolean refill = backend.fullRefillPerItem();
+        int required = refill ? 1 : rounds;
         int moved = 0;
-        for (int slot = 0; slot < handler.getSlots() && moved < rounds; slot++) {
+        for (int slot = 0; slot < handler.getSlots() && moved < required; slot++) {
             if (!isLoadable(handler.getStackInSlot(slot))) {
                 continue;
             }
-            ItemStack extracted = handler.extractItem(slot, rounds - moved, false);
+            ItemStack extracted = handler.extractItem(slot, required - moved, false);
             if (!extracted.isEmpty()) {
                 moved += extracted.getCount();
                 taken.add(extracted);
@@ -653,7 +657,7 @@ public final class ManagedWeaponDriver implements WeaponDriver {
             return 0;
         }
         try {
-            backend.setLoaded(trackedStack, backend.loaded(trackedStack) + moved);
+            backend.load(trackedStack, refill ? rounds : moved, taken.get(0));
         } catch (RuntimeException exception) {
             // The magazine rejected the rounds. Put them back; drop any that no longer fit.
             for (ItemStack stack : taken) {
@@ -664,7 +668,7 @@ public final class ManagedWeaponDriver implements WeaponDriver {
             }
             throw exception;
         }
-        return moved;
+        return refill ? rounds : moved;
     }
 
     private boolean requestSharedAmmo() {
@@ -747,7 +751,7 @@ public final class ManagedWeaponDriver implements WeaponDriver {
 
         @Override
         public int reloadTicks() {
-            return stats.reloadTicks();
+            return backend.remainingReloadTicks(trackedStack, stats.reloadTicks());
         }
 
         @Override

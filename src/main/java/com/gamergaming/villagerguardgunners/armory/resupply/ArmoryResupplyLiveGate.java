@@ -1,5 +1,6 @@
 package com.gamergaming.villagerguardgunners.armory.resupply;
 
+import com.gamergaming.villagerguardgunners.guns.GuardOwnership;
 import com.gamergaming.villagerguardgunners.role.GuardRoleResolver;
 import com.gamergaming.villagerguardgunners.api.GuardSidearmAccess;
 import com.gamergaming.villagerguardgunners.api.GuardSquadCommandAccess;
@@ -66,6 +67,7 @@ public final class ArmoryResupplyLiveGate {
         if (!guard.isAlive() || guard.isRemoved()) {
             return ArmoryResupplyGate.GateStatus.GUARD_NOT_ALIVE;
         }
+        if (!GuardOwnership.canSupply(guard)) return ArmoryResupplyGate.GateStatus.STATE_UNAVAILABLE;
         if (guard.isNoAi()) {
             return ArmoryResupplyGate.GateStatus.AI_DISABLED;
         }

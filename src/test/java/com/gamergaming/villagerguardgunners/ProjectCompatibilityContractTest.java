@@ -68,21 +68,34 @@ final class ProjectCompatibilityContractTest {
     }
 
     @Test
-    void declaresGuardVillagersAsRequiredAndTaczAsAnOptionalReviewedVersion() {
+    void declaresGuardVillagersAsRequiredAndTaczAsOptional() {
         assertAll(
-                () -> assertDependency("guardvillagers", "[2.4.12]"),
-                // TaCZ is one of several supported gun mods. When installed it must still be the reviewed version.
+                () -> assertDependency("guardvillagers", property("guard_villager_version_range")),
                 () -> assertDependency("tacz", property("tacz_version_range"), "optional"),
+                () -> assertDependency("pillagers_gun", "[0,)", "optional"),
+                () -> assertDependency("musketmod", "[0,)", "optional"),
                 () -> assertDependency("fzzy_config", property("fzzy_config_version_range")),
                 () -> assertDependency("kotlinforforge", property("kotlin_for_forge_version_range")));
     }
 
     @Test
-    void requiresTheOfficialTaczMigrationTarget() throws InvalidVersionSpecificationException {
-        assertEquals("[1.2.0]", property("tacz_version_range"));
+    void acceptsGuardVillagersFromTheCompilationBaselineOnward() throws InvalidVersionSpecificationException {
+        String specification = property("guard_villager_version_range");
+        assertEquals("[2.4.12,)", specification);
+        VersionRange range = VersionRange.createFromVersionSpec(specification);
+        for (String version : new String[]{"2.4.12", "2.4.13", "2.5.0", "3.0.0"})
+            assertTrue(range.containsVersion(new DefaultArtifactVersion(version)), version);
+        for (String version : new String[]{"2.4.11", "2.4.12-rc1"})
+            assertFalse(range.containsVersion(new DefaultArtifactVersion(version)), version);
+    }
+
+    @Test
+    void acceptsOfficialTaczFromTheMigrationBaselineIncludingHotfixes() throws InvalidVersionSpecificationException {
+        assertEquals("[1.2.0,)", property("tacz_version_range"));
         VersionRange range = VersionRange.createFromVersionSpec(property("tacz_version_range"));
-        assertTrue(range.containsVersion(new DefaultArtifactVersion("1.2.0")));
-        for (String version : new String[]{"1.1.8", "1.1.8-hotfix", "1.1.8-hotfix-r7", "1.1.8-hotfix-r8", "1.1.9", "1.2.1", "2.0.0"})
+        for (String version : new String[]{"1.2.0", "1.2.0-hotfix", "1.2.1", "2.0.0"})
+            assertTrue(range.containsVersion(new DefaultArtifactVersion(version)), version);
+        for (String version : new String[]{"1.1.8", "1.1.8-hotfix", "1.1.8-hotfix-r7", "1.1.8-hotfix-r8", "1.1.9", "1.2.0-rc1"})
             assertFalse(range.containsVersion(new DefaultArtifactVersion(version)), version);
     }
 

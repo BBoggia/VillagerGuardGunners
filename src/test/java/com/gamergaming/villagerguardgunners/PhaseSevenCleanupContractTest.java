@@ -53,6 +53,13 @@ final class PhaseSevenCleanupContractTest {
                 shotBridge, shotBridge.replace("addFreshEntity(", "nativeProjectileInsertion("));
         // MrCrayfish's Gun Mod has no way for a non-player to fire, so its backend inserts the
         // projectile that the mod's own factory built. It must never construct or tune one itself.
+        String pgBackend = read("src/main/java/com/gamergaming/villagerguardgunners/compat/pillagersgun/PillagersGunBackend.java");
+        assertTrue(pgBackend.contains("var shot = access.create(guard, gun, def, i);"));
+        assertTrue(pgBackend.contains("!access.projectile.isInstance(shot) || shot.getOwner() != guard"));
+        assertEquals(1, countOccurrences(pgBackend, "guard.level().addFreshEntity(shot)"));
+        assertFalse(pgBackend.contains("setBaseDamage(") || pgBackend.contains("setDeltaMovement("));
+        productionSourceWithoutNaturalConversionBridge = productionSourceWithoutNaturalConversionBridge.replace(
+                pgBackend, pgBackend.replace("guard.level().addFreshEntity(shot)", "nativeProjectileInsertion(shot)"));
         String cgmBackend = read("src/main/java/com/gamergaming/villagerguardgunners/compat/cgm/CgmGunBackend.java");
         assertTrue(cgmBackend.contains("ProjectileEntity entity = factory.create(level, guard, stack, item, gun);"));
         assertFalse(cgmBackend.contains("new ProjectileEntity("));
@@ -154,8 +161,8 @@ final class PhaseSevenCleanupContractTest {
                 () -> assertFalse(build.contains("implementation(optionalCoordinates")),
                 () -> assertTrue(build.contains("tasks.named('compileJava') { dependsOn verifyOptionalMods }")),
                 () -> assertEquals(5, countOccurrences(metadata, "type=\"required\"")),
-                () -> assertEquals(3, countOccurrences(metadata, "type=\"optional\"")),
-                () -> assertEquals(8, countOccurrences(metadata, "[[dependencies.${mod_id}]]")));
+                () -> assertEquals(5, countOccurrences(metadata, "type=\"optional\"")),
+                () -> assertEquals(10, countOccurrences(metadata, "[[dependencies.${mod_id}]]")));
     }
 
     @Test
@@ -172,7 +179,7 @@ final class PhaseSevenCleanupContractTest {
                 () -> assertFalse(bootstrap.contains("ModEntities")),
                 () -> assertTrue(bootstrap.contains("ModConfigs.init();")),
                 () -> assertTrue(mixins.contains(
-                        "\"mixins\":[\"GuardLifeMixin\",\"CasualtyDamageMixin\",\"GuardFollowPacketMixin\",\"GuardPatrolPacketMixin\",\"CasualtyMobMixin\",\"CasualtyHealingMixin\",\"BellBlockMixin\",\"GuardMixin\",\"TacticalPathNavigationMixin\",\"GuardDetourPathNavigationMixin\",\"GuardVillageReturnGoalMixin\",\"ItemEntityMixin\",\"PopulationStructureStartMixin\",\"VillageBuildingSelectionMixin\",\"VillageBuildingTerrainMixin\",\"RaidMixin\",\"RaiseShieldGoalMixin\",\"VillagerToGuardMixin\",\"WalkBackToCheckPointGoalMixin\",\"accessor.LootPoolAccessor\",\"accessor.LootPoolEntryAccessor\",\"accessor.LootPoolSingletonAccessor\",\"accessor.LootTableAccessor\",\"accessor.RaidsAccessor\",\"accessor.StructureTemplatePoolAccessor\",\"accessor.VillagePoiStorageAccessor\",\"accessor.VillagePoolElementAccessor\",\"IntegratedVillageTagLoaderMixin\",\"QuartermasterOfferMixin\",\"QuartermasterOffersMixin\",\"QuartermasterLevelTradesMixin\",\"QuartermasterResultSlotMixin\",\"QuartermasterMerchantMenuMixin\"]")),
+                        "\"mixins\":[\"GuardLifeMixin\",\"CasualtyDamageMixin\",\"GuardFollowPacketMixin\",\"GuardPatrolPacketMixin\",\"CasualtyMobMixin\",\"CasualtyHealingMixin\",\"BellBlockMixin\",\"GuardMixin\",\"GuardSummonMixin\",\"TacticalPathNavigationMixin\",\"GuardDetourPathNavigationMixin\",\"GuardVillageReturnGoalMixin\",\"ItemEntityMixin\",\"PopulationStructureStartMixin\",\"GuardSpawnPieceMixin\",\"VillageBuildingSelectionMixin\",\"VillageBuildingTerrainMixin\",\"RaidMixin\",\"RaiseShieldGoalMixin\",\"VillagerToGuardMixin\",\"WalkBackToCheckPointGoalMixin\",\"accessor.LootPoolAccessor\",\"accessor.LootPoolEntryAccessor\",\"accessor.LootPoolSingletonAccessor\",\"accessor.LootTableAccessor\",\"accessor.RaidsAccessor\",\"accessor.StructureTemplatePoolAccessor\",\"accessor.VillagePoiStorageAccessor\",\"accessor.VillagePoolElementAccessor\",\"IntegratedVillageTagLoaderMixin\",\"QuartermasterOfferMixin\",\"QuartermasterOffersMixin\",\"QuartermasterLevelTradesMixin\",\"QuartermasterResultSlotMixin\",\"QuartermasterMerchantMenuMixin\"]")),
                 () -> assertTrue(mixins.contains(
                         "\"client\":[\"client.GuardModelMixin\",\"client.GuardSteveModelMixin\",\"client.CasualtyRendererMixin\",\"client.CotNameTagMixin\"]")),
                 () -> assertFalse(mixins.contains("TaCZ"), "TaCZ mixins apply only when TaCZ is installed"),
@@ -260,7 +267,24 @@ final class PhaseSevenCleanupContractTest {
         String pbBootstrap = read("src/main/java/com/gamergaming/villagerguardgunners/compat/pointblank/PointBlankBootstrap.java");
         assertTrue(pbBootstrap.contains("if (!warnedAfterShot)"));
         assertEquals(2, countOccurrences(pbBootstrap, "LOGGER.warn("));
+        String equipmentPolicy = read("src/main/java/com/gamergaming/villagerguardgunners/compat/pillagersgun/PillagersGunCompatibility.java");
+        assertEquals(1, countOccurrences(equipmentPolicy, ".warn("));
+        assertTrue(equipmentPolicy.contains("if (WARNED.compareAndSet(false, true))"));
+        assertFalse(equipmentPolicy.contains(".info(") || equipmentPolicy.contains(".debug("));
+        String pgItems = read("src/main/java/com/gamergaming/villagerguardgunners/compat/pillagersgun/PillagersGunItems.java");
+        String pgBackend = read("src/main/java/com/gamergaming/villagerguardgunners/compat/pillagersgun/PillagersGunBackend.java");
+        assertEquals(1, countOccurrences(pgItems, ".warn("));
+        assertEquals(1, countOccurrences(pgBackend, ".warn("));
+        assertTrue(pgBackend.contains("if (warned.compareAndSet(false, true)) LogUtils.getLogger().warn("));
+        assertFalse((pgItems + pgBackend).contains(".info(") || (pgItems + pgBackend).contains(".debug("));
+        String musketBootstrap = read("src/main/java/com/gamergaming/villagerguardgunners/compat/musketmod/MusketModBootstrap.java");
+        assertEquals(1, countOccurrences(musketBootstrap, ".warn("));
+        assertFalse(musketBootstrap.contains(".info(") || musketBootstrap.contains(".debug("));
         String performanceSensitiveSource = productionSource
+                .replace(musketBootstrap, "")
+                .replace(pgItems, "")
+                .replace(pgBackend, "")
+                .replace(equipmentPolicy, "")
                 .replace(pbBootstrap, "")
                 .replace(cgmBootstrap, "")
                 .replace(tradeRuntime, "")

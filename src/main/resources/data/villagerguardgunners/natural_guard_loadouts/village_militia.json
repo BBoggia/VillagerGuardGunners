@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "entries": [
+    { "gun": "musketmod:musket", "weight": 5 },
+    { "gun": "musketmod:musket_with_bayonet", "weight": 2 },
+    { "gun": "musketmod:musket_with_scope", "weight": 1 },
+    { "gun": "musketmod:pistol", "weight": 1 },
+    { "gun": "musketmod:blunderbuss", "weight": 1 }
+  ]
+}
